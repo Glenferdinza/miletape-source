@@ -13,12 +13,14 @@ import java.security.MessageDigest;
 import org.json.JSONObject;
 
 /**
- * Pembaruan aplikasi dari rilis GitHub. Data rilis dibaca sekali sehari dari rilis.json di situs Miletape (file statis, ditulis tools/web_rilis.py).
+ * Pembaruan aplikasi dari rilis GitHub. Data rilis dibaca sekali sehari dari rilis.json di repo rilis (ditulis tools/web_rilis.py di sana).
  * APK dicocokkan dengan SHA-256 di sana sebelum dipasang. Android sendiri menolak APK yang kunci tanda tangannya berbeda.
  */
 public final class Update extends JobService {
     static final String OPEN = "id.jejak.lari.UPDATE", DONE = "id.jejak.lari.UPDATE_HASIL";
-    private static final String INFO = "https://jejakapp-web.vercel.app/rilis.json", OWNER = "https://github.com/Glenferdinza/";
+    private static final String OWNER = "https://github.com/Glenferdinza/";
+    /** Langsung dari repo rilis, supaya tidak bergantung pada alamat situs. Situs hanya cadangan. */
+    private static final String[] INFO = {"https://raw.githubusercontent.com/Glenferdinza/MileTapeApp/main/web/rilis.json", "https://miletapeapp-web.vercel.app/rilis.json"};
     private static final long DAY = 24 * 3600000L;
     private static final int JOB = 7, NOTE = 5;
 
@@ -53,17 +55,24 @@ public final class Update extends JobService {
     }
     @Override public boolean onStopJob(JobParameters p) { return false; }
 
-    /** Tanya situs. @return rilis yang lebih baru, atau null kalau sudah terbaru. Jangan dipanggil di thread utama. */
+    /** Tanya repo rilis, lalu situs kalau gagal. @return rilis yang lebih baru, atau null kalau sudah terbaru. Jangan dipanggil di thread utama. */
     static Rel check(Context c) throws Exception {
-        HttpURLConnection h = (HttpURLConnection) new URL(INFO).openConnection();
+        Exception bad = null;
+        for (String u : INFO) try {
+            String s = read(u); parse(s);
+            Ui.pref(c).edit().putString("upInfo", s).putLong("upAt", System.currentTimeMillis()).apply();
+            return known(c);
+        } catch (Exception e) { android.util.Log.d("jejak", "data rilis " + u + ": " + e); bad = e; }
+        throw bad;
+    }
+
+    private static String read(String u) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
         h.setConnectTimeout(8000); h.setReadTimeout(8000); h.setUseCaches(false);
         try {
-            if (h.getResponseCode() != 200) throw new IOException("situs membalas " + h.getResponseCode());
-            byte[] b; try (InputStream in = h.getInputStream()) { b = in.readNBytes(8192); }
-            String s = new String(b, StandardCharsets.UTF_8); parse(s);
-            Ui.pref(c).edit().putString("upInfo", s).putLong("upAt", System.currentTimeMillis()).apply();
+            if (h.getResponseCode() != 200) throw new IOException("balasan " + h.getResponseCode());
+            try (InputStream in = h.getInputStream()) { return new String(in.readNBytes(8192), StandardCharsets.UTF_8); }
         } finally { h.disconnect(); }
-        return known(c);
     }
 
     private static Rel parse(String s) throws Exception {

@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 W="$(cygpath -m "$LOCALAPPDATA")"
 BT="$W/Android/Sdk/build-tools/35.0.0"; AJ="$W/Android/Sdk/platforms/android-35/android.jar"
 export JAVA_HOME="$W/Programs/jdk-17"; J="$JAVA_HOME/bin"; export PATH="$J:$PATH"
-CODE=${CODE:-20}; NAME=${NAME:-1.9.5}
+CODE=${CODE:-21}; NAME=${NAME:-1.9.6}
 
 mkdir -p build/t
 "$J/javac" -encoding UTF-8 -d build/t src/id/jejak/lari/{RunEngine,Fmt,Interval,Recap,Coach,Plan,Mission,Predict,Tempo,Route,MapTile,Sky,Taste,Latin,Heading,Climb}.java test/EngineTest.java

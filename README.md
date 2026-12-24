@@ -102,7 +102,7 @@ python tools/sim_lari.py
 | `src/.../Heading.java` | Arah gerak dari giroskop saat GPS hilang |
 | `src/.../Dem.java`, `Climb.java` | Petak ketinggian dan hitungan tanjakan |
 | `src/.../Latin.java` | Huruf Korea ke Latin |
-| `src/.../Update.java` | Cek versi baru dari `rilis.json` di situs unduhan, unduh APK dari GitHub, cocokkan SHA-256, lalu pasang |
+| `src/.../Update.java` | Cek versi baru dari `rilis.json` di repo rilis, unduh APK dari GitHub, cocokkan SHA-256, lalu pasang |
 | `res/` | Ikon, huruf, tema, widget |
 | `assets/peta.bin` | Peta dasar Indonesia, dibuat oleh `tools/PetaDasar.java` |
 | `test/` | Tes JVM dan petak peta contoh |
