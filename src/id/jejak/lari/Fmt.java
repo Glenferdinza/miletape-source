@@ -53,7 +53,7 @@ public final class Fmt {
         SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
         iso.setTimeZone(TimeZone.getTimeZone("UTC"));
         StringBuilder b = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-                + "<gpx version=\"1.1\" creator=\"Jejak\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>"
+                + "<gpx version=\"1.1\" creator=\"Miletape\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>"
                 + name.replace("&", "&amp;").replace("<", "&lt;") + "</name><type>running</type>\n");
         double end = pts.isEmpty() ? 0 : pts.get(pts.size() - 1).d;
         int seg = -1;

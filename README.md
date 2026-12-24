@@ -1,6 +1,6 @@
-# Jejak
+# Miletape
 
-Aplikasi Android pencatat lari: jarak, pace, garis rute di peta, pemandu suara, dan musik. Semua data lari tersimpan di HP, tanpa akun dan tanpa server.
+Aplikasi Android pencatat lari (dulu bernama Jejak): jarak, pace, garis rute di peta, pemandu suara, dan musik. Semua data lari tersimpan di HP, tanpa akun dan tanpa server.
 
 Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/JejakApp/releases). Butuh Android 13 atau lebih baru dan HP dengan GPS.
 
@@ -16,7 +16,7 @@ Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/JejakApp
 **GPS**
 - Status menghitung satelit yang benar-benar dipakai ("2 dari 4 satelit siap"), lengkap dengan saran kalau sinyal lemah.
 - Siapkan GPS: satelit tetap dicari walau layar mati, lalu HP bergetar begitu siap. Bisa dibuka dari pil GPS di tab Lari atau dengan menekan lama ikon aplikasi.
-- Kalau ada internet dan data orbit satelit sudah basi, Jejak meminta sistem mengunduhnya supaya posisi pertama keluar lebih cepat.
+- Kalau ada internet dan data orbit satelit sudah basi, Miletape meminta sistem mengunduhnya supaya posisi pertama keluar lebih cepat.
 
 **Latihan**
 - Target jarak, latihan interval, rencana latihan, dan misi mingguan.
@@ -40,7 +40,7 @@ Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/JejakApp
 
 ## Privasi
 
-Data lari disimpan di database SQLite di HP. Jejak tidak punya server dan tidak mengirim data lari ke mana pun. Data hanya keluar dari HP kalau kamu sendiri menekan Bagikan, SOS, atau membuat cadangan.
+Data lari disimpan di database SQLite di HP. Miletape tidak punya server dan tidak mengirim data lari ke mana pun. Data hanya keluar dari HP kalau kamu sendiri menekan Bagikan, SOS, atau membuat cadangan.
 
 Internet dipakai untuk musik (YouTube Music, katalog terbuka), lirik (LRCLIB), huruf Latin untuk lirik Jepang dan Mandarin (Google Terjemahan), penanda bagian bukan musik kalau dinyalakan (SponsorBlock), detail peta, data ketinggian (AWS), data orbit satelit, dan cek versi baru sekali sehari. Layanan itu melihat alamat IP dan lagu yang diminta, bukan data lari. Lokasi hanya dibaca selama lari atau saat menyiapkan GPS, tidak di latar belakang.
 
@@ -102,28 +102,22 @@ python tools/sim_lari.py
 | `src/.../Heading.java` | Arah gerak dari giroskop saat GPS hilang |
 | `src/.../Dem.java`, `Climb.java` | Petak ketinggian dan hitungan tanjakan |
 | `src/.../Latin.java` | Huruf Korea ke Latin |
-| `src/.../Update.java` | Cek versi baru dari `web/rilis.json`, unduh APK dari GitHub, cocokkan SHA-256, lalu pasang |
+| `src/.../Update.java` | Cek versi baru dari `rilis.json` di situs unduhan, unduh APK dari GitHub, cocokkan SHA-256, lalu pasang |
 | `res/` | Ikon, huruf, tema, widget |
 | `assets/peta.bin` | Peta dasar Indonesia, dibuat oleh `tools/PetaDasar.java` |
 | `test/` | Tes JVM dan petak peta contoh |
 | `tools/` | Simulator GPS, perekam layar emulator, dan pembuat resource |
-| `web/` | Situs unduhan statis untuk Vercel |
 
-## Situs unduhan
+## Rilis
 
-Folder `web/` berisi halaman unduhan statis (HTML, CSS, sedikit JS, tanpa build). Data rilis di halaman (versi, ukuran, link APK, SHA-256, QR) tidak diambil saat halaman dibuka. Data itu dicetak ke `web/index.html` oleh `tools/web_rilis.py`:
-
-- Otomatis: workflow `.github/workflows/web-rilis.yml` jalan setiap rilis diterbitkan atau diedit, mengunduh APK dari rilis terbaru, menghitung SHA-256 sendiri, lalu meng-commit halaman. Vercel membangun ulang dari commit itu.
-- Manual dari APK lokal: `python tools/web_rilis.py --apk Jejak-1.9.2.apk --tag v1.9.2 --date 2026-12-24` (butuh `pip install segno`).
-
-Di Vercel, buat project dari repo ini dengan **Root Directory** `web` dan Framework Preset **Other**. `web/vercel.json` melewati build kalau isi `web/` tidak berubah.
+APK dan situs unduhan ada di repo [JejakApp](https://github.com/Glenferdinza/JejakApp). Nama repo itu dipertahankan karena versi 1.9.3 hanya menerima pembaruan dari sana. Kode untuk tiap rilis ditandai dengan tag yang sama di repo ini, misalnya `v1.9.5`.
 
 ## Kredit
 
 - Data peta © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright), petak dari OpenMapTiles dan OpenFreeMap.
 - Ketinggian dari [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) (Mapzen, AWS Open Data). Data SRTM dan GMTED2010 dari USGS, ETOPO1 dari NOAA.
 - Huruf IBM Plex, lisensi SIL Open Font License (`licenses/IBM-Plex-OFL.txt`).
-- Klien YouTube Music (`YtMusic.java`, `YtCache.java`) dan efek lirik (`SungText.java`) ditulis ulang di Java dari [ytm-rs](https://github.com/grapedjuice/ytm-rs), GPL-3.0. Jejak tidak berafiliasi dengan YouTube atau Google. Jalurnya tidak resmi dan bisa berhenti bekerja kapan saja.
+- Klien YouTube Music (`YtMusic.java`, `YtCache.java`) dan efek lirik (`SungText.java`) ditulis ulang di Java dari [ytm-rs](https://github.com/grapedjuice/ytm-rs), GPL-3.0. Miletape tidak berafiliasi dengan YouTube atau Google. Jalurnya tidak resmi dan bisa berhenti bekerja kapan saja.
 - Musik dari Audius, Internet Archive, dan Jamendo mengikuti lisensi masing-masing lagu. Hak cipta lagu di YouTube Music tetap milik pemegang haknya.
 - Lirik dari LRCLIB. Penanda bagian bukan musik dari [SponsorBlock](https://sponsor.ajay.app/).
 
@@ -131,6 +125,6 @@ Di Vercel, buat project dari repo ini dengan **Root Directory** `web` dan Framew
 
 Hak cipta (C) 2026 Glenferdinza.
 
-Kode Jejak dirilis di bawah [GNU General Public License versi 3](LICENSE) (GPL-3.0-only) sejak 1.9.2, karena memuat turunan ytm-rs. Versi 1.8.3 dan sebelumnya tetap GPL-3.0-or-later. Kamu boleh memakai, mengubah, dan menyebarkan ulang kodenya. Kalau versi ubahanmu disebarkan, kodenya juga harus dibuka dengan lisensi yang sama.
+Kode Miletape dirilis di bawah [GNU General Public License versi 3](LICENSE) (GPL-3.0-only) sejak 1.9.2, karena memuat turunan ytm-rs. Versi 1.8.3 dan sebelumnya tetap GPL-3.0-or-later. Kamu boleh memakai, mengubah, dan menyebarkan ulang kodenya. Kalau versi ubahanmu disebarkan, kodenya juga harus dibuka dengan lisensi yang sama.
 
 Lisensi ini hanya mencakup kode. Data peta mengikuti lisensi ODbL dari OpenStreetMap, dan huruf IBM Plex mengikuti SIL Open Font License.

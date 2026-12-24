@@ -139,7 +139,7 @@ final class Backup {
                 else j.skipValue();
             }
             j.endObject();
-            if (!ours || !ended) throw new IOException("bukan cadangan Jejak");
+            if (!ours || !ended) throw new IOException("bukan cadangan Miletape");
             d.setTransactionSuccessful();
         } catch (IllegalStateException | NumberFormatException e) { throw new IOException(e); }
         finally { d.endTransaction(); }

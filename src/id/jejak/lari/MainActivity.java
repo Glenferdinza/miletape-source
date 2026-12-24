@@ -170,7 +170,7 @@ public final class MainActivity extends Activity {
         l.addView(Ui.tv(this, ok ? "Akurasi " + Math.round(warmAcc) + " m. Tekan Mulai kapan saja." : satWord() + "." + satTip(), 17, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 0, 0, 8));
         if (Prep.live != null) wide(l, "Berhenti menyiapkan GPS", false, () -> { startService(new Intent(this, Prep.class).setAction("stop")); closeSheet(); });
         else if (!ok) {
-            l.addView(Ui.tv(this, "Siapkan GPS sambil jalan ke tempat lari. Pencarian tetap jalan walau layar mati, lalu berhenti sendiri begitu siap atau setelah 10 menit. Bisa juga lewat tekan lama ikon Jejak.", 15, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 0, 0, 8));
+            l.addView(Ui.tv(this, "Siapkan GPS sambil jalan ke tempat lari. Pencarian tetap jalan walau layar mati, lalu berhenti sendiri begitu siap atau setelah 10 menit. Bisa juga lewat tekan lama ikon Miletape.", 15, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 0, 0, 8));
             wide(l, "Siapkan GPS", true, () -> { closeSheet(); prep(); });
         }
     }
@@ -287,7 +287,7 @@ public final class MainActivity extends Activity {
             TextView note = onbHead(c, "Peta sekitarmu", "");
             MapView m = new MapView(this); m.still = true; m.setContentDescription("Peta sekitarmu"); clip(m, 22);
             c.addView(m, 1, new LinearLayout.LayoutParams(-1, 0, 1)); // peta di antara judul dan penjelasan
-            wide(foot, "Masuk ke Jejak", true, this::onbDone);
+            wide(foot, "Masuk ke Miletape", true, this::onbDone);
             TextView pick = wide(foot, "Pilih kotaku", false, () -> citySheet(null));
             onbPaint = () -> {
                 MapStore s = MapStore.get(this); boolean at = !Double.isNaN(lastLat); double[] was = seen();
@@ -478,7 +478,7 @@ public final class MainActivity extends Activity {
         LinearLayout l = openSheet("Posisimu belum ketemu");
         LocationManager lm = getSystemService(LocationManager.class);
         boolean net = lm.hasProvider(LocationManager.NETWORK_PROVIDER) && !lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
-        l.addView(Ui.tv(this, !fine() ? "Jejak belum boleh membaca lokasi." : !gpsOn() ? "Lokasi di HP masih mati."
+        l.addView(Ui.tv(this, !fine() ? "Miletape belum boleh membaca lokasi." : !gpsOn() ? "Lokasi di HP masih mati."
                 : (net ? "Akurasi Lokasi di HP ini mati, jadi posisi hanya bisa didapat dari satelit. " : "") + "Satelit butuh langit terbuka. Pertama kali bisa beberapa menit, setelah itu jauh lebih cepat.", 17, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 0, 0, 8));
         if (!fine()) wide(l, "Beri izin lokasi", true, () -> { closeSheet(); requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 6); });
         else if (!gpsOn()) wide(l, "Buka setelan Lokasi", true, () -> { closeSheet(); startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); });
@@ -1903,7 +1903,7 @@ public final class MainActivity extends Activity {
                 {"Kontak darurat", pref.getString("sosNum", "").isEmpty() ? "Belum diisi" : pref.getString("sosName", "")},
                 {"Cadangan data", last == 0 ? "Belum pernah dicadangkan" : "Terakhir " + Fmt.date(last, "d MMMM yyyy")}};
         Update.Rel up = Update.known(this);
-        if (up != null) link(g, "Jejak " + up.name + " tersedia", "Ketuk untuk memperbarui, " + Update.mb(up), this::updateSheet);
+        if (up != null) link(g, "Miletape " + up.name + " tersedia", "Ketuk untuk memperbarui, " + Update.mb(up), this::updateSheet);
         for (String[] s : n) link(g, s[0], s[1], () -> openPane(s[0]));
         if (up == null) link(g, "Versi aplikasi", Update.mine(this), this::updateSheet);
         l.addView(Ui.tv(this, "Riwayat lari hanya tersimpan di HP ini. Internet dipakai untuk peta detail, lagu, dan cek versi baru.", 14, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 16, 0, 0));
@@ -1952,7 +1952,7 @@ public final class MainActivity extends Activity {
                 stepper(g, "Ukuran lirik widget", "wSize", 16, 12, 24, 2, x -> x + "", () -> MusicWidget.paint(this));
                 link(g, "Pasang widget musik", "Sampul, tombol putar, dan lirik. Tekan lama di layar utama untuk mengubah ukurannya", () -> {
                     android.appwidget.AppWidgetManager w = android.appwidget.AppWidgetManager.getInstance(this);
-                    if (!w.isRequestPinAppWidgetSupported() || !w.requestPinAppWidget(MusicWidget.name(this), null, null)) toast("Tekan lama layar utama, pilih Widget, lalu Jejak", null, null);
+                    if (!w.isRequestPinAppWidgetSupported() || !w.requestPinAppWidget(MusicWidget.name(this), null, null)) toast("Tekan lama layar utama, pilih Widget, lalu Miletape", null, null);
                 });
                 toggle(g, "Samakan volume", "Lagu yang terlalu keras dikecilkan", "ytNorm", null);
                 toggle(g, "Lewati bagian bukan musik", "Obrolan dan iklan di video musik, data dari SponsorBlock", "ytSkip", false, null);
@@ -2027,7 +2027,7 @@ public final class MainActivity extends Activity {
                 });
                 android.appwidget.AppWidgetManager wm = getSystemService(android.appwidget.AppWidgetManager.class);
                 if (wm.isRequestPinAppWidgetSupported()) link(g, "Pasang widget", "Km minggu ini di layar utama HP", () -> wm.requestPinAppWidget(new ComponentName(this, Widget.class), null, null));
-                else note = "Untuk widget km minggu ini, tahan layar utama HP, pilih Widget, lalu Jejak.";
+                else note = "Untuk widget km minggu ini, tahan layar utama HP, pilih Widget, lalu Miletape.";
                 break;
             }
             case "Kontak darurat": {
@@ -2043,7 +2043,7 @@ public final class MainActivity extends Activity {
                 link(g, "Simpan cadangan", last == 0 ? "Belum pernah dicadangkan" : "Terakhir " + Fmt.date(last, "d MMMM yyyy, HH.mm"), () -> {
                     if (Db.get(this).runs().isEmpty()) { toast("Belum ada lari untuk dicadangkan", null, null); return; }
                     pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
-                            .putExtra(Intent.EXTRA_TITLE, "jejak-" + Fmt.date(System.currentTimeMillis(), "yyyy-MM-dd") + ".jejak"), 10);
+                            .putExtra(Intent.EXTRA_TITLE, "miletape-" + Fmt.date(System.currentTimeMillis(), "yyyy-MM-dd") + ".miletape"), 10);
                 });
                 link(g, "Pulihkan cadangan", "Digabung, riwayat lama tetap ada", () -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 11));
                 note = "Kalau aplikasi dihapus, riwayat ikut terhapus, jadi simpan cadangan di luar HP. File ini berisi lari, rute, sepatu, dan rencana, termasuk koordinatnya. Lagu dan peta tidak ikut.";
@@ -2169,7 +2169,7 @@ public final class MainActivity extends Activity {
                 }
             } catch (java.io.IOException | RuntimeException e) {
                 android.util.Log.w("jejak", "cadangan", e);
-                msg = code == 10 ? "Gagal menyimpan cadangan. Coba folder lain." : "File ini bukan cadangan Jejak, atau rusak. Riwayatmu tidak berubah.";
+                msg = code == 10 ? "Gagal menyimpan cadangan. Coba folder lain." : "File ini bukan cadangan Miletape, atau rusak. Riwayatmu tidak berubah.";
             }
             String m = msg;
             runOnUiThread(() -> { if (tabs != null && !isDestroyed()) { go(tab); toast(m, null, null); } });
@@ -2613,14 +2613,14 @@ public final class MainActivity extends Activity {
     private void tellUpdate(Update.Rel r) {
         if (r == null || !shown || recView != null || sheet != null || r.name.equals(pref.getString("upTold", ""))) return;
         pref.edit().putString("upTold", r.name).apply();
-        toast("Jejak " + r.name + " tersedia", "Perbarui", this::updateSheet);
+        toast("Miletape " + r.name + " tersedia", "Perbarui", this::updateSheet);
         if (tab == 3 && detail == null) go(3);
     }
 
     private void updateSheet() {
         Update.Rel r = Update.known(this);
-        LinearLayout l = openSheet(r == null ? "Versi aplikasi" : "Jejak " + r.name + " tersedia"); FrameLayout mine = sheet;
-        TextView t = Ui.tv(this, r == null ? "Jejak " + Update.mine(this) + "." : "Versi di HP ini " + Update.mine(this) + ". Unduhannya " + Update.mb(r) + ". Jejak tertutup sebentar saat dipasang, dan riwayat larimu tetap ada.", 16, Ui.reg, Ui.dim());
+        LinearLayout l = openSheet(r == null ? "Versi aplikasi" : "Miletape " + r.name + " tersedia"); FrameLayout mine = sheet;
+        TextView t = Ui.tv(this, r == null ? "Miletape " + Update.mine(this) + "." : "Versi di HP ini " + Update.mine(this) + ". Unduhannya " + Update.mb(r) + ". Miletape tertutup sebentar saat dipasang, dan riwayat larimu tetap ada.", 16, Ui.reg, Ui.dim());
         t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); l.addView(t, Ui.lp(-1, -2, 0, 0, 0, 6));
         if (r == null) {
             boolean[] busy = {false};
@@ -2629,7 +2629,7 @@ public final class MainActivity extends Activity {
                 netPool.execute(() -> {
                     Update.Rel n = null; boolean ok = true; try { n = Update.check(this); } catch (Exception e) { ok = false; }
                     Update.Rel q = n; boolean k = ok;
-                    h.post(() -> { busy[0] = false; if (sheet != mine) return; if (q != null) { updateSheet(); if (tab == 3) go(3); } else t.setText(k ? "Jejak " + Update.mine(this) + " sudah versi terbaru." : "Gagal mengecek. Periksa internet."); });
+                    h.post(() -> { busy[0] = false; if (sheet != mine) return; if (q != null) { updateSheet(); if (tab == 3) go(3); } else t.setText(k ? "Miletape " + Update.mine(this) + " sudah versi terbaru." : "Gagal mengecek. Periksa internet."); });
                 });
             });
             LinearLayout g = Ui.col(this); l.addView(g, Ui.lp(-1, -2, 0, 10, 0, 0));
@@ -2641,7 +2641,7 @@ public final class MainActivity extends Activity {
             if (Update.pct >= 0) return;
             if (RunService.live != null) { t.setText("Lari sedang direkam. Perbarui setelah selesai."); return; }
             if (!getPackageManager().canRequestPackageInstalls()) {
-                t.setText("Android perlu izin dulu. Nyalakan izin untuk Jejak di layar berikutnya, kembali ke sini, lalu ketuk Perbarui sekarang lagi.");
+                t.setText("Android perlu izin dulu. Nyalakan izin untuk Miletape di layar berikutnya, kembali ke sini, lalu ketuk Perbarui sekarang lagi.");
                 if (b[0].getTag() == null) { b[0].setTag(1); b[0].setText("Buka izin"); return; }
                 b[0].setTag(null); b[0].setText("Perbarui sekarang");
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName()))); return;

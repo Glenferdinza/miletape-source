@@ -269,7 +269,7 @@ final class YtMusic {
         List<long[]> l = new ArrayList<>(); String r;
         try {
             r = http("https://sponsor.ajay.app/api/skipSegments/" + String.format(Locale.US, "%02x%02x", h[0], h[1]) + "?actionType=skip&categories="
-                    + URLEncoder.encode("[\"music_offtopic\",\"sponsor\",\"selfpromo\",\"interaction\"]", "UTF-8"), null, "Jejak", null);
+                    + URLEncoder.encode("[\"music_offtopic\",\"sponsor\",\"selfpromo\",\"interaction\"]", "UTF-8"), null, "Miletape", null);
         } catch (Http e) { if (e.code == 404) return l; throw e; }
         JSONArray a = new JSONArray(r);
         for (int i = 0; i < a.length(); i++) {

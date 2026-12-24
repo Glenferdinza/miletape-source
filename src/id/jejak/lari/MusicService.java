@@ -66,7 +66,7 @@ public final class MusicService extends Service {
                 s.id = q.getLong(0); s.title = q.getString(1); s.dur = q.getLong(3);
                 String a = q.getString(2), file = q.getString(4);
                 if (MediaStore.UNKNOWN_STRING.equals(a)) a = null;
-                if (file != null && "Music/Jejak/".equals(q.getString(5))) { String[] n = Fmt.song(file, s.title, a); s.title = n[0]; a = n[1]; }
+                if (file != null && ("Music/Miletape/".equals(q.getString(5)) || "Music/Jejak/".equals(q.getString(5)))) { String[] n = Fmt.song(file, s.title, a); s.title = n[0]; a = n[1]; }
                 s.artist = a == null ? "Artis tidak diketahui" : a;
                 l.add(s);
             }
@@ -75,7 +75,7 @@ public final class MusicService extends Service {
         return l;
     }
 
-    /** Ada aplikasi lain yang memutar media. Suara panduan Jejak bukan jenis media, jadi tidak ikut terhitung. */
+    /** Ada aplikasi lain yang memutar media. Suara panduan Miletape bukan jenis media, jadi tidak ikut terhitung. */
     static boolean otherPlaying(Context c) {
         for (AudioPlaybackConfiguration p : c.getSystemService(AudioManager.class).getActivePlaybackConfigurations())
             if (p.getAudioAttributes().getUsage() == AudioAttributes.USAGE_MEDIA) return true;
@@ -177,7 +177,7 @@ public final class MusicService extends Service {
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jejak:musik"); wake.setReferenceCounted(false);
         wifi = getSystemService(android.net.wifi.WifiManager.class).createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "jejak:musik"); wifi.setReferenceCounted(false);
         equalize();
-        ses = new MediaSession(this, "Jejak");
+        ses = new MediaSession(this, "Miletape");
         ses.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { play(); }
             @Override public void onPause() { pause(); }

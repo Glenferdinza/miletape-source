@@ -44,7 +44,7 @@ final class ShareUi {
 
         LinearLayout act = Ui.row(a); act.setPadding(Ui.dp(20), 0, Ui.dp(20), 0);
         TextView go = Ui.button(a, "Bagikan", Ui.AC, Ui.INK, 56); go.setOnClickListener(v -> Share.png(a, r, card.bitmap(), this::fail)); act.addView(go, Ui.w(1.3f));
-        String[] n = {"Simpan", "Salin"}; Runnable[] f = {() -> Share.keep(a, r, card.bitmap(), () -> a.toast("Tersimpan di galeri, folder Jejak", null, null), this::fail), () -> Share.copy(a, r, card.bitmap(), () -> a.toast("Gambar disalin. Tempel di story atau chat", null, null), this::fail)};
+        String[] n = {"Simpan", "Salin"}; Runnable[] f = {() -> Share.keep(a, r, card.bitmap(), () -> a.toast("Tersimpan di galeri, folder Miletape", null, null), this::fail), () -> Share.copy(a, r, card.bitmap(), () -> a.toast("Gambar disalin. Tempel di story atau chat", null, null), this::fail)};
         for (int i = 0; i < 2; i++) { int k = i; TextView b = Ui.button(a, n[i], Ui.a(Ui.fg, 30), Ui.fg, 56); b.setOnClickListener(v -> f[k].run()); LinearLayout.LayoutParams p = Ui.w(1); p.leftMargin = Ui.dp(8); act.addView(b, p); }
         l.addView(act);
 

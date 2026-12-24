@@ -32,7 +32,7 @@ final class Dem {
     void load(List<Long> want) throws IOException {
         for (long k : want) {
             HttpURLConnection q = (HttpURLConnection) new URL("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/" + Z + "/" + (k >> 20) + "/" + (k & 0xFFFFF) + ".png").openConnection();
-            q.setConnectTimeout(12000); q.setReadTimeout(25000); q.setRequestProperty("User-Agent", "JejakLari/1.9");
+            q.setConnectTimeout(12000); q.setReadTimeout(25000); q.setRequestProperty("User-Agent", "Miletape/1.9");
             byte[] b;
             try {
                 if (q.getResponseCode() != 200) throw new IOException("HTTP " + q.getResponseCode());

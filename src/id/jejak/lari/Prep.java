@@ -81,7 +81,7 @@ public final class Prep extends Service implements LocationListener {
         if (v != null) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 120, 100, 120}, -1));
         long s = (SystemClock.elapsedRealtime() - from) / 1000;
         android.util.Log.d("jejak", "siapkan gps dapat posisi " + s + " dtk, akurasi " + l.getAccuracy());
-        finish("GPS siap dalam " + Fmt.spokenTime(Math.max(1, s) * 1000) + ", akurasi " + Math.round(l.getAccuracy()) + " m. Buka Jejak lalu tekan Mulai.");
+        finish("GPS siap dalam " + Fmt.spokenTime(Math.max(1, s) * 1000) + ", akurasi " + Math.round(l.getAccuracy()) + " m. Buka Miletape lalu tekan Mulai.");
     }
 
     @Override public void onProviderEnabled(String p) { }

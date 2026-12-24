@@ -13,16 +13,16 @@ import java.security.MessageDigest;
 import org.json.JSONObject;
 
 /**
- * Pembaruan aplikasi dari rilis GitHub. Data rilis dibaca sekali sehari dari rilis.json di situs Jejak (file statis, ditulis tools/web_rilis.py).
+ * Pembaruan aplikasi dari rilis GitHub. Data rilis dibaca sekali sehari dari rilis.json di situs Miletape (file statis, ditulis tools/web_rilis.py).
  * APK dicocokkan dengan SHA-256 di sana sebelum dipasang. Android sendiri menolak APK yang kunci tanda tangannya berbeda.
  */
 public final class Update extends JobService {
     static final String OPEN = "id.jejak.lari.UPDATE", DONE = "id.jejak.lari.UPDATE_HASIL";
-    private static final String INFO = "https://jejakapp-web.vercel.app/rilis.json", REPO = "https://github.com/Glenferdinza/JejakApp/releases/";
+    private static final String INFO = "https://jejakapp-web.vercel.app/rilis.json", OWNER = "https://github.com/Glenferdinza/";
     private static final long DAY = 24 * 3600000L;
     private static final int JOB = 7, NOTE = 5;
 
-    static final class Rel { String name, url, sha; long size; String page() { return REPO + "tag/v" + name; } }
+    static final class Rel { String name, url, sha; long size; String page() { return url.substring(0, url.indexOf("/releases/")) + "/releases/tag/v" + name; } }
 
     static volatile boolean front;             // layar aplikasi sedang tampil
     static volatile int pct = -1;              // -1 = tidak sedang memperbarui, 100 = memasang
@@ -69,7 +69,7 @@ public final class Update extends JobService {
     private static Rel parse(String s) throws Exception {
         JSONObject o = new JSONObject(s); Rel r = new Rel();
         r.name = o.getString("versi"); r.url = o.getString("url"); r.sha = o.getString("sha256"); r.size = o.getLong("ukuran");
-        if (!r.name.matches("[0-9.]{1,12}") || !r.url.startsWith(REPO + "download/") || !r.sha.matches("[0-9a-f]{64}") || r.size <= 0 || r.size > 100_000_000) throw new IOException("data rilis janggal");
+        if (!r.name.matches("[0-9.]{1,12}") || !r.url.matches(java.util.regex.Pattern.quote(OWNER) + "[A-Za-z0-9-]+/releases/download/[^?#]+") || !r.sha.matches("[0-9a-f]{64}") || r.size <= 0 || r.size > 100_000_000) throw new IOException("data rilis janggal");
         return r;
     }
 
@@ -91,7 +91,7 @@ public final class Update extends JobService {
         SharedPreferences p = Ui.pref(c);
         if (RunService.live != null || r.name.equals(p.getString("upTold", ""))) return;
         p.edit().putString("upTold", r.name).apply();
-        note(c, "Jejak " + r.name + " tersedia", "Ketuk untuk memperbarui, " + mb(r), new Intent(c, MainActivity.class).setAction(OPEN));
+        note(c, "Miletape " + r.name + " tersedia", "Ketuk untuk memperbarui, " + mb(r), new Intent(c, MainActivity.class).setAction(OPEN));
     }
     static String mb(Rel r) { return String.format(Fmt.ID, "%.1f MB", r.size / 1e6); }
 
@@ -151,7 +151,7 @@ public final class Update extends JobService {
     static void replaced(Context c) {
         SharedPreferences p = Ui.pref(c); String v = mine(c);
         c.getSystemService(NotificationManager.class).cancel(NOTE);
-        if (v.equals(p.getString("upTried", ""))) note(c, "Jejak sudah diperbarui ke " + v, "Ketuk untuk membuka", new Intent(c, MainActivity.class));
+        if (v.equals(p.getString("upTried", ""))) note(c, "Miletape sudah diperbarui ke " + v, "Ketuk untuk membuka", new Intent(c, MainActivity.class));
         p.edit().remove("upTried").apply();
     }
 
@@ -161,7 +161,7 @@ public final class Update extends JobService {
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class); if (ask == null) { fail("Pembaruan gagal. Coba lagi."); return; }
-                if (front) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); else note(c, "Jejak siap diperbarui", "Ketuk untuk memasang", ask);
+                if (front) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); else note(c, "Miletape siap diperbarui", "Ketuk untuk memasang", ask);
             } else if (st != PackageInstaller.STATUS_SUCCESS) {
                 android.util.Log.w("jejak", "pemasang: " + st + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
                 fail(st == PackageInstaller.STATUS_FAILURE_ABORTED ? "Pemasangan dibatalkan." : st == PackageInstaller.STATUS_FAILURE_STORAGE ? "Ruang di HP tidak cukup."

@@ -24,7 +24,7 @@ final class Lyrics {
     }
 
     private static final Pattern LRC_LINE = Pattern.compile("^\\[(\\d{1,3}):(\\d{2})(?:\\.(\\d{1,3}))?](.*)$");
-    private static final String UA = "JejakLari/1.3 (https://github.com/tranxuanthang/lrclib)";
+    private static final String UA = "Miletape/1.3 (https://github.com/tranxuanthang/lrclib)";
 
     static Result fetch(Context c, String title, String artist, int durationSec, boolean forceRefresh) throws IOException, JSONException {
         File cache = cacheFile(c, title, artist);

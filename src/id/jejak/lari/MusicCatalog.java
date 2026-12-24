@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.json.*;
 
-/** Katalog musik terbuka (Audius, Internet Archive, Jamendo) dan pengunduh ke folder Music/Jejak. */
+/** Katalog musik terbuka (Audius, Internet Archive, Jamendo) dan pengunduh ke folder Music/Miletape. */
 final class MusicCatalog {
     static final class Track {
         String source, id, title, artist, downloadUrl;
@@ -137,11 +137,11 @@ final class MusicCatalog {
         v.put(MediaStore.Audio.Media.ARTIST, t.artist);
         v.put(MediaStore.Audio.Media.MIME_TYPE, yt ? "audio/mp4" : "audio/mpeg");
         v.put(MediaStore.Audio.Media.IS_MUSIC, 1);
-        v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Jejak");
+        v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Miletape");
         v.put(MediaStore.Audio.Media.IS_PENDING, 1);
 
         Uri uri = cr.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v);
-        if (uri == null) throw new IOException("Gagal membuat file di folder Music/Jejak");
+        if (uri == null) throw new IOException("Gagal membuat file di folder Music/Miletape");
 
         HttpURLConnection conn = null;
         File tmp = null;
@@ -357,7 +357,7 @@ final class MusicCatalog {
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(15000);
             c.setReadTimeout(30000);
-            c.setRequestProperty("User-Agent", "JejakLari/1.3");
+            c.setRequestProperty("User-Agent", "Miletape/1.3");
             int code = c.getResponseCode();
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                 String loc = c.getHeaderField("Location");

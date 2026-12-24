@@ -49,7 +49,7 @@ final class Island {
                         | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         p.y = Ui.dp(4);
-        p.setTitle("Jejak island");
+        p.setTitle("Miletape island");
         open = false;
         try { wm.addView(box, p); } catch (RuntimeException e) { box = null; return; } // izin dicabut: notifikasi tetap ada
         update();

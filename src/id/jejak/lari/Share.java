@@ -61,7 +61,7 @@ final class Share {
     static void keep(Activity a, Db.Run r, Bitmap b, Runnable ok, Runnable fail) {
         new Thread(() -> {
             ContentResolver q = a.getContentResolver(); ContentValues v = new ContentValues();
-            v.put("_display_name", file(a, r, ".png").getName()); v.put("mime_type", "image/png"); v.put("relative_path", "Pictures/Jejak"); v.put("is_pending", 1);
+            v.put("_display_name", file(a, r, ".png").getName()); v.put("mime_type", "image/png"); v.put("relative_path", "Pictures/Miletape"); v.put("is_pending", 1);
             Uri u = null;
             try {
                 u = q.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v); if (u == null) throw new IOException("galeri menolak");
@@ -74,7 +74,7 @@ final class Share {
     static void keepVideo(Activity a, File f, Runnable ok, Runnable fail) {
         new Thread(() -> {
             ContentResolver q = a.getContentResolver(); ContentValues v = new ContentValues();
-            v.put("_display_name", f.getName()); v.put("mime_type", "video/mp4"); v.put("relative_path", "Movies/Jejak"); v.put("is_pending", 1); Uri u = null;
+            v.put("_display_name", f.getName()); v.put("mime_type", "video/mp4"); v.put("relative_path", "Movies/Miletape"); v.put("is_pending", 1); Uri u = null;
             try {
                 u = q.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v); if (u == null) throw new IOException("galeri menolak");
                 try (OutputStream o = q.openOutputStream(u)) { java.nio.file.Files.copy(f.toPath(), o); }

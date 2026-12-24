@@ -188,7 +188,7 @@ final class MapStore {
 
     private static byte[] get(String u) throws IOException {
         HttpURLConnection q = (HttpURLConnection) new URL(u).openConnection();
-        q.setConnectTimeout(12000); q.setReadTimeout(25000); q.setRequestProperty("User-Agent", "JejakLari/1.4");
+        q.setConnectTimeout(12000); q.setReadTimeout(25000); q.setRequestProperty("User-Agent", "Miletape/1.4");
         try {
             int code = q.getResponseCode();
             if (code == 204 || code == 404) return new byte[0];

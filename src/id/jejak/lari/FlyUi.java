@@ -85,7 +85,7 @@ final class FlyUi {
                 if (!good) { a.toast("Video gagal dibuat. Cek sisa penyimpanan HP.", null, null); return; }
                 LinearLayout l = a.openSheet("Video siap");
                 a.wide(l, "Bagikan video", true, () -> { a.closeSheet(); Share.send(a, f, "video/mp4"); });
-                a.wide(l, "Simpan ke galeri", false, () -> { a.closeSheet(); Share.keepVideo(a, f, () -> a.toast("Tersimpan di galeri, folder Jejak", null, null), () -> a.toast("Gagal menyimpan. Cek sisa penyimpanan HP.", null, null)); });
+                a.wide(l, "Simpan ke galeri", false, () -> { a.closeSheet(); Share.keepVideo(a, f, () -> a.toast("Tersimpan di galeri, folder Miletape", null, null), () -> a.toast("Gagal menyimpan. Cek sisa penyimpanan HP.", null, null)); });
                 l.addView(Ui.tv(a, "Video ini memperlihatkan peta asli, termasuk titik awal dan akhir larimu. Hati-hati kalau mulai dari rumah.", 14, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 4, 14, 4, 0));
             });
         }, "video").start();

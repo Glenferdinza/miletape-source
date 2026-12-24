@@ -1,12 +1,15 @@
 Tag: v1.9.5
-Judul rilis: Jejak 1.9.5: grafik ketinggian dan rute yang tetap berlanjut saat GPS hilang
-File lampiran: Jejak-1.9.5.apk
+Judul rilis: Miletape 1.9.5: nama baru, lirik berjalan, tayangan ulang rute, dan grafik ketinggian
+File lampiran: Miletape-1.9.5.apk
 
 ---- tempel mulai baris di bawah ini ke kolom deskripsi ----
 
-Jejak adalah aplikasi pencatat lari untuk Android: jarak, pace, garis rute di peta, pemandu suara, dan musik, dengan semua data lari tersimpan di HP sendiri tanpa akun.
+Miletape adalah aplikasi pencatat lari untuk Android: jarak, pace, garis rute di peta, pemandu suara, dan musik, dengan semua data lari tersimpan di HP sendiri tanpa akun.
 
-## Yang baru sejak 1.9.4
+## Yang baru sejak 1.9.3
+
+**Nama baru: Miletape**
+- Jejak sekarang bernama Miletape. Aplikasinya sama, dan riwayat lari serta pengaturan tetap ada setelah diperbarui.
 
 **Ketinggian rute**
 - Total tanjakan, turunan, titik tertinggi, dan grafik ketinggian di tiap riwayat lari, termasuk lari lama.
@@ -18,7 +21,35 @@ Jejak adalah aplikasi pencatat lari untuk Android: jarak, pace, garis rute di pe
 - Bagian perkiraan digambar putus-putus. Begitu GPS kembali, garisnya disesuaikan supaya bertemu di posisi yang benar.
 - Jarak perkiraan tetap tidak dihitung sebagai rekor.
 
-Kalau kamu memakai 1.9.3 atau 1.9.4, versi ini bisa dipasang langsung dari Setelan, Versi aplikasi.
+**Peta berwarna dan tayangan ulang rute**
+- Air biru, taman hijau, dan jalan besar berwarna hangat. Bisa dikembalikan ke satu warna di Setelan, Peta.
+- Setelah lari, rutenya diputar dari awal sampai akhir dengan kamera miring, lengkap dengan jarak, waktu, dan pace. Bisa dibuka lagi dari tiap riwayat lewat Putar ulang rute.
+- Jadikan video untuk dibagikan atau disimpan. Video memperlihatkan peta asli, jadi hati-hati kalau mulai dari rumah.
+
+**Musik yang mengingat**
+- Lagu, antrean, dan posisi terakhir tetap ada setelah aplikasi ditutup dari layar aplikasi terkini. Tinggal tekan putar.
+- Bagian Untukmu dan putar otomatis mengikuti lagu yang sering kamu dengar. Hitungannya di HP dan bisa dimatikan di Setelan, Musik.
+- Bagian bukan musik tidak lagi dilewati otomatis, jadi lagu tidak melompat. Bisa dinyalakan lagi di Setelan, Musik.
+
+**Lirik**
+- Yang sudah dan sedang dinyanyikan terang, yang belum pudar.
+- Tombol Lirik di pemutar menggantikan sampul, dan tombol yang sama mengembalikannya.
+- Lirik Korea, Jepang, dan Mandarin tampil dalam huruf Latin.
+- Tombol lirik di notifikasi musik mengganti judul lagu dengan baris yang sedang dinyanyikan.
+
+**Widget musik**
+- Sampul, tombol putar, dan lirik di layar utama. Ukurannya bisa diubah, dan isinya menyesuaikan.
+- Pasang dari Setelan, Musik, Pasang widget musik.
+
+**Bagikan lari**
+- Delapan desain: Malam, Transparan, Transparan gelap, Foto, Album, Struk, Kuning, dan Siang.
+- Lagu yang diputar saat lari ikut tampil, mulai dari lari pertama setelah versi ini terpasang.
+- Geser dan cubit elemennya untuk mengatur tata letak, sembunyikan yang tidak perlu, lalu bagikan, simpan, atau salin.
+
+**Lainnya**
+- Pengatur volume lebih ringkas dan ada di kiri, terjangkau ibu jari kiri.
+
+Kalau kamu memakai 1.9.3, versi ini bisa dipasang langsung dari Setelan, Versi aplikasi.
 
 ## Fitur utama
 - Jarak, waktu, pace kini, rata-rata, dan split per km, dengan jeda otomatis saat berhenti.
@@ -32,7 +63,7 @@ Kalau kamu memakai 1.9.3 atau 1.9.4, versi ini bisa dipasang langsung dari Setel
 
 ## Pemasangan
 - Butuh Android 13 atau lebih baru dan HP dengan GPS.
-- Unduh `Jejak-1.9.5.apk`, buka, lalu izinkan pemasangan dari sumber ini.
+- Unduh `Miletape-1.9.5.apk`, buka, lalu izinkan pemasangan dari sumber ini.
 - Kalau sudah memasang versi Jejak sebelumnya dari halaman ini, versi baru langsung menimpa tanpa menghapus data.
 - Pertama kali dipakai, GPS bisa butuh beberapa menit di langit terbuka. Pakai Siapkan GPS atau nyalakan internet sebentar supaya lebih cepat.
 
@@ -41,21 +72,21 @@ Kalau kamu memakai 1.9.3 atau 1.9.4, versi ini bisa dipasang langsung dari Setel
 - Aktivitas fisik: menghitung langkah.
 - Notifikasi: menampilkan lari yang sedang berjalan.
 - Internet: musik (YouTube Music dan katalog terbuka), lirik (LRCLIB), huruf Latin untuk lirik Jepang dan Mandarin (Google Terjemahan), penanda bagian bukan musik kalau dinyalakan (SponsorBlock), detail peta, data ketinggian (AWS), data orbit satelit, dan cek versi baru. Data lari tidak dikirim ke server mana pun. Data hanya keluar dari HP kalau kamu sendiri menekan Bagikan atau SOS.
-- Memasang aplikasi: dipakai hanya untuk memperbarui Jejak, dan baru aktif kalau kamu izinkan.
+- Memasang aplikasi: dipakai hanya untuk memperbarui Miletape, dan baru aktif kalau kamu izinkan.
 - Tampil di atas aplikasi lain: panel kecil lari saat membuka aplikasi lain.
 
 ## Verifikasi file
-SHA-256 `Jejak-1.9.5.apk`:
+SHA-256 `Miletape-1.9.5.apk`:
 ```
-a7edc5c4680a902ac4f14f60eec7eac80f151b3a0f7fe3f2f4865fb52d7634df
+009901f624c394b0e27ff2f7860043cebb48b49849f84324c62ffb8a801031cb
 ```
 Sidik jari sertifikat penanda tangan (SHA-256):
 ```
 57c8e321a440932720ea9cc17b50d39d20a53d9fdc6dd2e8eb57eeed55970505
 ```
-Cek checksum di Windows: `certutil -hashfile Jejak-1.9.5.apk SHA256`. Di Linux atau macOS: `sha256sum Jejak-1.9.5.apk`.
+Cek checksum di Windows: `certutil -hashfile Miletape-1.9.5.apk SHA256`. Di Linux atau macOS: `sha256sum Miletape-1.9.5.apk`.
 
-Kode sumber: https://github.com/Glenferdinza/JejakApp (GPL-3.0-only).
+Kode sumber: https://github.com/Glenferdinza/miletape-source (GPL-3.0-only).
 
 Bagian YouTube Music diturunkan dari [ytm-rs](https://github.com/grapedjuice/ytm-rs) (GPL-3.0).
 
