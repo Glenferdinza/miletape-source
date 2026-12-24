@@ -18,6 +18,10 @@ Miletape adalah aplikasi pencatat lari untuk Android: jarak, pace, garis rute di
 **Volume di sisi kiri**
 - Bar volume sekarang tegak di kiri dan digeser naik turun, supaya terjangkau ibu jari kiri.
 
+**Panduan untuk pengguna baru**
+- Setelah perkenalan, lima tombol utama disorot satu per satu dengan penjelasan singkat. Bisa dilewati.
+- Mau lihat lagi? Buka Setelan, lalu Lihat panduan.
+
 **Lainnya**
 - File cadangan sekarang ikut menyimpan selera musik.
 
@@ -28,7 +32,7 @@ Miletape adalah aplikasi pencatat lari untuk Android: jarak, pace, garis rute di
 
 Butuh Android 13 atau lebih baru.
 
-SHA-256: `25ea6244cdba2b046891029d43d4753d8ac1bab2299a0ab9a6a94e587861e013`
+SHA-256: `955f18b615ca36509e714cadc5eb0d51c2f9e4f8595ad0ea0f812d4073ca4b14`
 
 Kebijakan privasi: https://miletapeapp-web.vercel.app/privasi
 Kode sumber (GPL-3.0): https://github.com/Glenferdinza/miletape-source

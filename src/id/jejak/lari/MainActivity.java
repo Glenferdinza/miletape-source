@@ -100,7 +100,7 @@ public final class MainActivity extends Activity {
 
     private void build() {
         root.removeAllViews(); yt.reset();
-        recView = null; detail = null; sheet = null; readyGps = null; lockView = null; countView = null; pane = null; bigMap = null; leave = null; builderMap = null; homeMap = null; onbView = null;
+        recView = null; detail = null; sheet = null; readyGps = null; lockView = null; countView = null; pane = null; bigMap = null; leave = null; builderMap = null; homeMap = null; onbView = null; tour = null;
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
         tabs = Ui.row(this);
         tabs.setPadding(Ui.dp(12), 0, Ui.dp(12), botIn);
@@ -109,6 +109,7 @@ public final class MainActivity extends Activity {
         toastBox.setPadding(Ui.dp(16), 0, Ui.dp(16), Ui.dp(70) + botIn);
         go(tab);
         if (!pref.getBoolean("onb", false) && RunService.live == null) onboard(onbStep, 0);
+        else if (pref.contains("tour")) { if (RunService.live == null) tourStart(pref.getInt("tour", 0)); else pref.edit().remove("tour").apply(); }
         if (shown) syncRun();
         shortcut();
         musicAsked |= MUSIC.equals(getIntent().getAction()); prepAsked |= PREP.equals(getIntent().getAction()); updAsked |= Update.OPEN.equals(getIntent().getAction()); setIntent(new Intent());
@@ -118,7 +119,7 @@ public final class MainActivity extends Activity {
     /** Jalankan yang diminta lewat pintasan atau notifikasi. */
     private void asked() {
         if (prepAsked) { prepAsked = false; prep(); }
-        if (musicAsked) { musicAsked = false; if (onbView == null && !yt.show() && recView == null) go(2); }
+        if (musicAsked) { musicAsked = false; if (onbView == null && tour == null && !yt.show() && recView == null) go(2); }
         if (updAsked) { updAsked = false; if (recView == null && onbView == null) updateSheet(); }
         else lookUpdate();
     }
@@ -258,7 +259,7 @@ public final class MainActivity extends Activity {
             paint.run();
             wide(foot, "Lanjut", true, () -> { if (onbPick != target) { if (target == PLAN) pref.edit().putBoolean("planOn", false).apply(); setTarget(onbPick); } onboard(2, 1); });
         } else if (step == 2) {
-            onbHead(c, "Sedikit tentang kamu", "Berat badan dipakai untuk memperkirakan kalori. Semuanya disimpan di HP ini saja.");
+            onbHead(c, "Sedikit tentang kamu", "Berat badan dipakai untuk memperkirakan kalori. Datanya disimpan di HP ini.");
             stepper(c, "Per minggu", "goal", 15, 5, 100, 5, x -> x + " km", null);
             stepper(c, "Berat badan", "kg", 60, 35, 150, 1, x -> x + " kg", null);
             toggle(c, "Suara tiap 1 km", "Menyebut jarak, waktu, dan pace", "voice", null);
@@ -341,7 +342,25 @@ public final class MainActivity extends Activity {
         View v = onbView; onbView = null; onbPaint = null; onbStep = 0; onbPick = -1;
         if (homeMap != null) homeMap.follow = true;
         hideBack(false); go(0); syncRun(); coarse();
+        tourStart(0); v.bringToFront();
         if (ValueAnimator.areAnimatorsEnabled()) v.animate().alpha(0).setDuration(200).withEndAction(() -> root.removeView(v)); else root.removeView(v);
+    }
+
+    private Tour tour;
+    private void tourStart(int step) {
+        if (RunService.live != null || tour != null) return;
+        if (tab != 0) go(0);
+        hideBack(true); tour = new Tour(this); root.addView(tour, new FrameLayout.LayoutParams(-1, -1)); tour.show(step);
+    }
+    void tourEnd() {
+        pref.edit().remove("tour").apply(); if (tour == null) return;
+        Tour v = tour; tour = null; hideBack(false);
+        if (ValueAnimator.areAnimatorsEnabled()) v.animate().alpha(0).setDuration(120).withEndAction(() -> root.removeView(v)); else root.removeView(v);
+    }
+    View tourTarget(String name) {
+        if (name.equals("Mulai")) return startBtn;
+        ArrayList<View> l = new ArrayList<>(); (name.equals("Target") ? homePanel : tabs).findViewsWithText(l, name, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        return l.isEmpty() ? null : l.get(0);
     }
 
     private boolean nowPos, asking;
@@ -1906,6 +1925,7 @@ public final class MainActivity extends Activity {
         Update.Rel up = Update.known(this);
         if (up != null) link(g, "Miletape " + up.name + " tersedia", "Ketuk untuk memperbarui, " + Update.mb(up), this::updateSheet);
         for (String[] s : n) link(g, s[0], s[1], () -> openPane(s[0]));
+        link(g, "Lihat panduan", "Kenalan lagi dengan tombol utama", () -> { if (RunService.live != null) toast("Selesaikan larimu dulu", null, null); else tourStart(0); });
         if (up == null) link(g, "Versi aplikasi", Update.mine(this), this::updateSheet);
         l.addView(Ui.tv(this, "Riwayat lari tersimpan di HP ini, dan di Google Drive-mu kalau kamu masuk. Internet juga dipakai untuk peta detail, lagu, dan cek versi baru.", 14, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 16, 0, 0));
         return scroll(l, 58);
@@ -2646,7 +2666,7 @@ public final class MainActivity extends Activity {
 
     /** Internet dipakai paling sering dua kali sehari, dan tidak pernah saat lari. Satu pesan per versi. */
     private void lookUpdate() {
-        if (RunService.live != null || onbView != null || !pref.getBoolean("upCheck", true)) return;
+        if (RunService.live != null || onbView != null || tour != null || !pref.getBoolean("upCheck", true)) return;
         if (!Update.stale(this)) { tellUpdate(Update.known(this)); return; }
         netPool.execute(() -> {
             try { Update.Rel r = Update.check(this); h.post(() -> tellUpdate(r)); } catch (Exception e) { android.util.Log.d("jejak", "cek pembaruan: " + e); }
@@ -2654,7 +2674,7 @@ public final class MainActivity extends Activity {
     }
 
     private void tellUpdate(Update.Rel r) {
-        if (r == null || !shown || recView != null || sheet != null || r.name.equals(pref.getString("upTold", ""))) return;
+        if (r == null || !shown || recView != null || sheet != null || tour != null || r.name.equals(pref.getString("upTold", ""))) return;
         pref.edit().putString("upTold", r.name).apply();
         toast("Miletape " + r.name + " tersedia", "Perbarui", this::updateSheet);
         if (tab == 3 && detail == null) go(3);
@@ -2809,7 +2829,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (sheet != null) { Runnable b = sheetBack; closeSheet(); if (b != null) b.run(); }
+        if (tour != null) tour.back();
+        else if (sheet != null) { Runnable b = sheetBack; closeSheet(); if (b != null) b.run(); }
         else if (lockView != null) return;
         else if (fly != null) fly.close();
         else if (share != null) share.close();
