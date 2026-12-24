@@ -79,7 +79,7 @@ public final class MainActivity extends Activity {
         target = pref.getInt("target", 0);
         if (b != null) { tab = b.getInt("tab"); onbStep = b.getInt("onb"); onbPick = b.getInt("onbPick", -1); }
         if (b == null && RunService.live == null) Db.get(this).purge();
-        Reminder.schedule(this); Update.schedule(this);
+        Reminder.schedule(this); Update.schedule(this); Drive.schedule(this);
         netPool.execute(() -> { Db.get(this).fillSigs(); DownloadService.remember(this); });
         yt = new YtUi(this); netPool.execute(() -> { YtCache.trim(this); Art.trim(this); });
         root = new FrameLayout(this);
@@ -1891,7 +1891,7 @@ public final class MainActivity extends Activity {
         LinearLayout g = Ui.col(this);
         l.addView(g, Ui.lp(-1, -2, 0, 12, 0, 0));
         Db.Shoe sh = null; for (Db.Shoe s : Db.get(this).shoes()) if (s.id == pref.getLong("shoe", 0)) sh = s;
-        long last = pref.getLong("backup", 0); int done = pref.getInt("planDone", 0);
+        int done = pref.getInt("planDone", 0);
         String[][] n = {
                 {"Suara dan pencatatan", pref.getBoolean("voice", true) ? "Suara tiap 1 km nyala" : "Suara tiap 1 km mati"},
                 {"Musik", pref.getBoolean("rhythm", true) ? "Ikut ritme lari" : "Urutan biasa"},
@@ -1900,13 +1900,14 @@ public final class MainActivity extends Activity {
                 {"Sepatu", sh == null ? "Belum ada" : sh.name + ", " + Fmt.km1(sh.total()) + " km"},
                 {"Target dan badan", pref.getInt("goal", 15) + " km per minggu, " + pref.getInt("kg", 60) + " kg"},
                 {"Island dan widget", Settings.canDrawOverlays(this) && pref.getBoolean("island", true) ? "Island di bawah notch" : "Notifikasi biasa"},
-                {"Kontak darurat", pref.getString("sosNum", "").isEmpty() ? "Belum diisi" : pref.getString("sosName", "")},
-                {"Cadangan data", last == 0 ? "Belum pernah dicadangkan" : "Terakhir " + Fmt.date(last, "d MMMM yyyy")}};
+                {"Kontak darurat", pref.getString("sosNum", "").isEmpty() ? "Belum diisi" : pref.getString("sosName", "")}};
+        String acc = Drive.account(this);
+        link(g, acc == null ? "Masuk dengan Google" : "Akun Google", acc == null ? "Riwayat lari aman di Drive milikmu" : driveLine(), () -> openPane("Akun dan cadangan"));
         Update.Rel up = Update.known(this);
         if (up != null) link(g, "Miletape " + up.name + " tersedia", "Ketuk untuk memperbarui, " + Update.mb(up), this::updateSheet);
         for (String[] s : n) link(g, s[0], s[1], () -> openPane(s[0]));
         if (up == null) link(g, "Versi aplikasi", Update.mine(this), this::updateSheet);
-        l.addView(Ui.tv(this, "Riwayat lari hanya tersimpan di HP ini. Internet dipakai untuk peta detail, lagu, dan cek versi baru.", 14, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 16, 0, 0));
+        l.addView(Ui.tv(this, "Riwayat lari tersimpan di HP ini, dan di Google Drive-mu kalau kamu masuk. Internet juga dipakai untuk peta detail, lagu, dan cek versi baru.", 14, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 16, 0, 0));
         return scroll(l, 58);
     }
 
@@ -1944,7 +1945,7 @@ public final class MainActivity extends Activity {
                 toggle(g, "Mulai dari Favorit online", "Pakai lagu Favorit di Koleksi, bukan lagu di HP", "autoOnline", false, null);
                 toggle(g, "Ikut ritme lari", "Lagu berikutnya dipilih yang temponya dekat dengan langkahmu", "rhythm", null);
                 toggle(g, "Radio otomatis", "Antrean online disambung lagu serupa", "ytAuto", null);
-                toggle(g, "Rekomendasi ikut kebiasaan", "Dari lagu yang sering kamu putar atau lewati. Catatannya hanya di HP ini.", "ytTaste", null);
+                toggle(g, "Rekomendasi ikut kebiasaan", "Dari lagu yang sering kamu putar atau lewati", "ytTaste", null);
                 java.util.function.Consumer<Boolean> re = x -> { if (MusicService.live != null) MusicService.live.words(); MusicWidget.paint(this); };
                 toggle(g, "Lirik di notifikasi", "Baris yang dinyanyikan menggantikan judul lagu", "noteLyric", false, () -> re.accept(true));
                 toggle(g, "Lirik dalam huruf Latin", "Untuk lagu Korea, Jepang, dan Mandarin", "ytLatin", () -> re.accept(true));
@@ -2040,13 +2041,20 @@ public final class MainActivity extends Activity {
             }
             default: {
                 long last = pref.getLong("backup", 0);
-                link(g, "Simpan cadangan", last == 0 ? "Belum pernah dicadangkan" : "Terakhir " + Fmt.date(last, "d MMMM yyyy, HH.mm"), () -> {
+                if (Drive.account(this) == null) link(g, "Masuk dengan Google", "Cadangan otomatis ke Google Drive milikmu", () -> pick(Drive.choose(), 14));
+                else {
+                    link(g, Drive.account(this), driveLine(), this::driveSync);
+                    link(g, "Cadangkan sekarang", "Otomatis tiap selesai lari dan sekali sehari", this::driveSync);
+                    link(g, "Keluar", "Cadangan di Drive dan riwayat di HP tetap ada", () -> { Drive.leave(this); go(tab); });
+                    link(g, "Hapus cadangan di Drive", "Riwayat di HP ini tetap ada", () -> toast("Hapus cadangan di Drive?", "Hapus", this::driveWipe));
+                }
+                link(g, "Simpan ke file", last == 0 ? "Belum pernah dicadangkan" : "Terakhir " + Fmt.date(last, "d MMMM yyyy, HH.mm"), () -> {
                     if (Db.get(this).runs().isEmpty()) { toast("Belum ada lari untuk dicadangkan", null, null); return; }
                     pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
                             .putExtra(Intent.EXTRA_TITLE, "miletape-" + Fmt.date(System.currentTimeMillis(), "yyyy-MM-dd") + ".miletape"), 10);
                 });
-                link(g, "Pulihkan cadangan", "Digabung, riwayat lama tetap ada", () -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 11));
-                note = "Kalau aplikasi dihapus, riwayat ikut terhapus, jadi simpan cadangan di luar HP. File ini berisi lari, rute, sepatu, dan rencana, termasuk koordinatnya. Lagu dan peta tidak ikut.";
+                link(g, "Pulihkan dari file", "Digabung, riwayat lama tetap ada", () -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 11));
+                note = "Kalau aplikasi dihapus, riwayat di HP ikut terhapus. Pasang lagi lalu masuk dengan akun yang sama untuk mengembalikannya. Cadangan berisi lari beserta koordinatnya, rute, sepatu, rencana, dan selera musik. File lagu dan peta tidak ikut. Miletape hanya bisa membuka file buatannya sendiri di Drive-mu.";
             }
         }
         if (note != null) l.addView(Ui.tv(this, note, 15, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 16, 0, 0));
@@ -2141,6 +2149,12 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int code, int res, Intent data) {
+        if (code == 14 || code == 15) {
+            String n = data == null ? null : data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME);
+            if (res != RESULT_OK || code == 14 && n == null) { if (code == 15 && pref.getLong("driveAt", 0) == 0) Drive.leave(this); if (tabs != null) go(tab); toast("Belum jadi masuk", null, null); return; }
+            if (code == 14) Drive.join(this, n);
+            driveSync(); return;
+        }
         if (res != RESULT_OK || data == null || data.getData() == null || code < 10 || code > 13) return;
         Uri u = data.getData();
         if (code == 12) { photo(u); return; }
@@ -2174,6 +2188,35 @@ public final class MainActivity extends Activity {
             String m = msg;
             runOnUiThread(() -> { if (tabs != null && !isDestroyed()) { go(tab); toast(m, null, null); } });
         }).start();
+    }
+
+    private String driveLine() {
+        String e = pref.getString("driveErr", null); long t = pref.getLong("driveAt", 0);
+        return Drive.busy ? "Sedang mencadangkan" : e != null ? e : t == 0 ? "Belum dicadangkan" : "Dicadangkan " + Fmt.date(t, "d MMMM yyyy, HH.mm");
+    }
+
+    private void driveSync() {
+        if (Drive.busy) return;
+        if (RunService.live != null) { toast("Dicadangkan setelah lari selesai", null, null); return; }
+        Drive.busy = true; go(tab); toast("Mencadangkan ke Drive", null, null);
+        driveDo(() -> { int n = Drive.sync(this); Drive.schedule(this); return n > 0 ? n + " lari dipulihkan dari Drive" : "Sudah dicadangkan ke Drive"; });
+    }
+    private void driveWipe() { driveDo(() -> { Drive.wipe(this); return "Cadangan di Drive dihapus, dan kamu sudah keluar"; }); }
+
+    private void driveDo(java.util.concurrent.Callable<String> job) {
+        new Thread(() -> {
+            String m; Intent ask = null;
+            try { m = job.call(); }
+            catch (Drive.Ask e) { m = null; ask = e.i; }
+            catch (Drive.Said e) { m = e.getMessage(); if (e.out && pref.getLong("driveAt", 0) == 0) Drive.leave(this); }
+            catch (Exception e) { android.util.Log.w("jejak", "drive", e); m = "Drive belum bisa dihubungi. Dicoba lagi nanti."; Drive.schedule(this); }
+            Drive.busy = false; String s = m; Intent i = ask;
+            runOnUiThread(() -> {
+                if (tabs == null || isDestroyed()) return;
+                if (i != null) { i.setFlags(i.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK); pick(i, 15); return; }
+                go(tab); toast(s, null, null);
+            });
+        }, "drive").start();
     }
 
     private void photo(Uri u) {
@@ -2672,25 +2715,40 @@ public final class MainActivity extends Activity {
         int pad = yt.playing() ? Ui.dp(326) + botIn : recView != null ? rPanel.getHeight() + Ui.dp(12) : detail == null && tab == 0 && homePanel != null ? homePanel.getHeight() + Ui.dp(12) : Ui.dp(140) + botIn;
         toastBox.setPadding(Ui.dp(16), 0, Ui.dp(16), pad);
         android.media.AudioManager am = getSystemService(android.media.AudioManager.class); int st = android.media.AudioManager.STREAM_MUSIC;
-        LinearLayout l = Ui.row(this); l.setBackground(Ui.round(Ui.fg, 18)); l.setPadding(Ui.dp(4), 0, Ui.dp(4), 0); volBar = l;
-        android.widget.SeekBar b = new android.widget.SeekBar(this); b.setMax(am.getStreamMaxVolume(st)); b.setProgress(am.getStreamVolume(st)); b.setContentDescription("Volume musik"); b.setSplitTrack(false);
-        android.content.res.ColorStateList c = android.content.res.ColorStateList.valueOf(Ui.AC); b.setProgressTintList(c); b.setThumbTintList(c); b.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.a(Ui.bg, 120)));
+        pad = Math.max(0, Math.min(pad, root.getHeight() - topIn - Ui.dp(270))); toastBox.setPadding(Ui.dp(12), 0, Ui.dp(12), pad);
+        LinearLayout l = Ui.col(this); l.setBackground(Ui.round(Ui.fg, 26)); l.setClickable(true); volBar = l;
+        VolBar b = new VolBar(this, am.getStreamMaxVolume(st)); b.show(am.getStreamVolume(st));
         Runnable hide = () -> { toastBox.removeView(l); if (volBar == l) volBar = null; };
         Runnable stay = () -> { h.removeCallbacks(hide); h.postDelayed(hide, 4000); };
-        boolean[] drag = {false};
-        java.util.function.IntConsumer set = v -> { MusicService.volume(this, v); b.setProgress(am.getStreamVolume(st)); stay.run(); };
-        b.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar x, int v, boolean user) { if (user) { MusicService.volume(MainActivity.this, v); stay.run(); } }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar x) { drag[0] = true; h.removeCallbacks(hide); }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar x) { drag[0] = false; x.setProgress(am.getStreamVolume(st)); stay.run(); }
-        });
-        l.addView(tool(R.drawable.ic_vol_down, "Kecilkan volume", Ui.bg, () -> set.accept(am.getStreamVolume(st) - 1)), new LinearLayout.LayoutParams(Ui.dp(48), Ui.dp(56)));
-        l.addView(b, new LinearLayout.LayoutParams(0, Ui.dp(56), 1));
-        l.addView(tool(R.drawable.ic_vol_up, "Besarkan volume", Ui.bg, () -> set.accept(am.getStreamVolume(st) + 1)), new LinearLayout.LayoutParams(Ui.dp(48), Ui.dp(56)));
-        // Ringkas di kiri bawah, seluruhnya terjangkau ibu jari kiri.
-        toastBox.addView(l, new FrameLayout.LayoutParams(Ui.dp(250), -2, Gravity.START | Gravity.BOTTOM)); stay.run();
+        java.util.function.IntConsumer set = v -> { MusicService.volume(this, v); b.show(am.getStreamVolume(st)); stay.run(); };
+        b.set = set;
+        l.addView(tool(R.drawable.ic_vol_up, "Besarkan volume", Ui.bg, () -> set.accept(am.getStreamVolume(st) + 1)), new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(48)));
+        l.addView(b, new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(160)));
+        l.addView(tool(R.drawable.ic_vol_down, "Kecilkan volume", Ui.bg, () -> set.accept(am.getStreamVolume(st) - 1)), new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(48)));
+        // Tegak di sisi kiri, digeser naik turun dengan ibu jari kiri.
+        toastBox.addView(l, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM)); stay.run();
         // Tombol fisik yang masih berfungsi juga menggerakkan bar ini.
-        h.postDelayed(new Runnable() { @Override public void run() { if (l.getParent() == null) return; if (!drag[0]) b.setProgress(am.getStreamVolume(st)); h.postDelayed(this, 300); } }, 300);
+        h.postDelayed(new Runnable() { @Override public void run() { if (l.getParent() == null) return; if (b.held) stay.run(); else b.show(am.getStreamVolume(st)); h.postDelayed(this, 300); } }, 300);
+    }
+
+    /** Bar volume tegak: atas paling keras, bawah paling pelan. */
+    private static final class VolBar extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(1); private final int max; private int v = -1; boolean held; java.util.function.IntConsumer set;
+        VolBar(Context c, int max) { super(c); this.max = max; setContentDescription("Volume musik"); setFocusable(true); }
+        void show(int x) { if (x == v) return; v = x; setStateDescription(Math.round(100f * v / max) + " persen"); invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float r = Ui.dp(11), x = getWidth() / 2f, a = r, z = getHeight() - r, y = z - (z - a) * v / max, w = Ui.dp(4);
+            p.setColor(Ui.a(Ui.bg, 90)); c.drawRoundRect(x - w, a - w, x + w, z + w, w, w, p);
+            p.setColor(Ui.AC); c.drawRoundRect(x - w, y, x + w, z + w, w, w, p); c.drawCircle(x, y, r, p);
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            held = e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE;
+            if (!held) return true;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            float r = Ui.dp(11), t = 1 - (e.getY() - r) / (getHeight() - 2 * r); int n = Math.round(Math.max(0, Math.min(1, t)) * max);
+            if (n != v) set.accept(n);
+            return true;
+        }
     }
 
     // ---------- Siklus hidup ----------

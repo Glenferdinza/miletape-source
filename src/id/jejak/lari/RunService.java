@@ -318,6 +318,7 @@ public final class RunService extends Service implements LocationListener, andro
             Widget.paint(this);
         } else Db.get(this).drop(id);
         stop();
+        if (keep) Drive.soon(this);
         return keep ? id : -1;
     }
 

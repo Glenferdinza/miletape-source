@@ -46,6 +46,12 @@ final class Backup {
             w.name("ytfav"); songs(w, db.ytFavs());
             w.name("ytlists").beginArray();
             for (Object[] q : db.ytLists()) { w.beginArray().value((String) q[1]); songs(w, db.ytIn((Long) q[0])); w.endArray(); }
+            w.endArray();
+            w.name("taste").beginArray();
+            try (android.database.Cursor q = db.getReadableDatabase().rawQuery("SELECT vid,title,artist,thumb,dur,heat,heatAt,played FROM yt WHERE title IS NOT NULL AND (heat!=0 OR played>0) ORDER BY vid", null)) {
+                while (q.moveToNext()) w.beginArray().value(q.getString(0)).value(q.getString(1)).value(q.isNull(2) ? "" : q.getString(2)).value(q.isNull(3) ? "" : q.getString(3))
+                        .value(q.getLong(4)).value(q.getDouble(5)).value(q.getLong(6)).value(q.getLong(7)).endArray();
+            }
             w.endArray().endObject();
         }
         return runs.size();
@@ -66,7 +72,9 @@ final class Backup {
 
     /** Gabungkan ke riwayat yang ada. Lari dengan waktu mulai sama dilewati. Kalau file rusak, tidak ada yang berubah.
      *  @return {ditambahkan, dilewati} */
-    static int[] read(Context c, InputStream in) throws IOException {
+    static int[] read(Context c, InputStream in) throws IOException { return read(c, in, false); }
+    /** @param mine target dan berat di HP ini dipertahankan kalau sudah diisi */
+    static int[] read(Context c, InputStream in, boolean mine) throws IOException {
         Db db = Db.get(c);
         Set<Long> have = new HashSet<>();
         for (Db.Run r : db.runs()) have.add(r.started);
@@ -136,6 +144,15 @@ final class Backup {
                     }
                     j.endArray();
                 }
+                else if (k.equals("taste") && ours) {
+                    j.beginArray();
+                    while (j.hasNext()) {
+                        j.beginArray(); MusicService.Song s = YtMusic.song(j.nextString(), j.nextString()); s.artist = j.nextString(); s.thumb = j.nextString(); s.dur = j.nextLong();
+                        if (s.thumb.isEmpty()) s.thumb = null;
+                        db.ytTaste(s, j.nextDouble(), j.nextLong(), j.nextLong()); j.endArray();
+                    }
+                    j.endArray();
+                }
                 else j.skipValue();
             }
             j.endObject();
@@ -144,6 +161,8 @@ final class Backup {
         } catch (IllegalStateException | NumberFormatException e) { throw new IOException(e); }
         finally { d.endTransaction(); }
         SharedPreferences.Editor e = Ui.pref(c).edit();
+        if (mine && Ui.pref(c).contains("goal")) goal = 0;
+        if (mine && Ui.pref(c).contains("kg")) kg = 0;
         if (goal >= 5 && goal <= 100) e.putInt("goal", goal);
         if (kg >= 35 && kg <= 150) e.putInt("kg", kg);
         // Rencana di HP ini tidak ditimpa kalau sudah berjalan.

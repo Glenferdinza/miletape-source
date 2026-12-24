@@ -27,7 +27,7 @@ public final class Reminder extends BroadcastReceiver {
                     .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
         }
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) Update.replaced(c);
-        Update.schedule(c);
+        Update.schedule(c); Drive.schedule(c);
         schedule(c);
     }
 }

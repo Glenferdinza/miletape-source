@@ -1,6 +1,6 @@
 # Miletape
 
-Aplikasi Android pencatat lari (dulu bernama Jejak): jarak, pace, garis rute di peta, pemandu suara, dan musik. Semua data lari tersimpan di HP, tanpa akun dan tanpa server.
+Aplikasi Android pencatat lari (dulu bernama Jejak): jarak, pace, garis rute di peta, pemandu suara, dan musik. Data lari tersimpan di HP. Tidak perlu akun, dan Miletape tidak punya server.
 
 Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/MileTapeApp/releases). Butuh Android 13 atau lebih baru dan HP dengan GPS.
 
@@ -34,13 +34,14 @@ Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/MileTape
 - Satu lagu atau satu playlist penuh bisa diunduh untuk diputar tanpa internet. Playlist buatan sendiri dan favorit ada di Koleksi.
 - Katalog terbuka: Audius, Internet Archive, dan Jamendo.
 - Volume bisa diatur dari layar lari, pemutar, dan notifikasi musik.
-- Widget jarak mingguan dan cadangan data.
+- Widget jarak mingguan.
+- Cadangan otomatis ke Google Drive milik pengguna (boleh tidak dipakai), atau ke file.
 - Gambar hasil lari dengan delapan desain, termasuk transparan, berisi rute, angka, dan lagu saat lari. Elemennya bisa digeser dan diubah ukurannya.
 - Notifikasi kalau ada versi baru, lalu unduh dan pasang langsung dari aplikasi. Bisa dimatikan di Setelan, Versi aplikasi.
 
 ## Privasi
 
-Data lari disimpan di database SQLite di HP. Miletape tidak punya server dan tidak mengirim data lari ke mana pun. Data hanya keluar dari HP kalau kamu sendiri menekan Bagikan, SOS, atau membuat cadangan.
+Data lari disimpan di database SQLite di HP. Miletape tidak punya server dan tidak mengirim data lari ke mana pun. Data hanya keluar dari HP kalau kamu sendiri menekan Bagikan, SOS, membuat file cadangan, atau masuk dengan Google. Kalau masuk, riwayat lari (termasuk koordinat) dan selera musik dicadangkan ke folder aplikasi di Google Drive milikmu. Izinnya hanya `drive.appdata`, jadi Miletape tidak bisa melihat file lain di sana.
 
 Internet dipakai untuk musik (YouTube Music, katalog terbuka), lirik (LRCLIB), huruf Latin untuk lirik Jepang dan Mandarin (Google Terjemahan), penanda bagian bukan musik kalau dinyalakan (SponsorBlock), detail peta, data ketinggian (AWS), data orbit satelit, dan cek versi baru sekali sehari. Layanan itu melihat alamat IP dan lagu yang diminta, bukan data lari. Lokasi hanya dibaca selama lari atau saat menyiapkan GPS, tidak di latar belakang.
 

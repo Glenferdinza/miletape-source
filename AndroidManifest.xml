@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Izin INTERNET dipakai untuk musik dan lirik di tab Musik, dan peta detail di sekitar lokasi lari. Riwayat lari tidak pernah dikirim. -->
+<!-- Izin INTERNET dipakai untuk musik dan lirik di tab Musik, dan peta detail di sekitar lokasi lari. Riwayat lari hanya dikirim ke Google Drive milik pengguna, dan hanya kalau ia masuk. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.jejak.lari">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
@@ -36,6 +36,7 @@
         <service android:name=".MusicService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
         <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync"/>
         <service android:name=".Update" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service android:name=".Drive" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".Update$Result" android:exported="false"/>
         <receiver android:name=".Reminder" android:exported="false">
             <intent-filter>

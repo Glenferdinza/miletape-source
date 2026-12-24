@@ -278,6 +278,12 @@ final class Db extends SQLiteOpenHelper {
         getWritableDatabase().execSQL("UPDATE yt SET heat=?, heatAt=? WHERE vid=?", new Object[]{v, now, s.vid});
         android.util.Log.d("jejak", String.format(java.util.Locale.US, "selera %.2f: %s", v, s.title));
     }
+    /** Dari cadangan. Catatan yang lebih baru di HP ini tidak ditimpa. */
+    void ytTaste(MusicService.Song s, double heat, long at, long played) {
+        ytPut(s);
+        getWritableDatabase().execSQL("UPDATE yt SET heat=?, heatAt=? WHERE vid=? AND heatAt<?", new Object[]{Math.max(-3, Math.min(20, heat)), at, s.vid, at});
+        getWritableDatabase().execSQL("UPDATE yt SET played=MAX(played,?) WHERE vid=?", new Object[]{played, s.vid});
+    }
     /** Angka hangat hari ini per lagu. Favorit dianggap sudah didengar dua kali. */
     private java.util.Map<String, Double> heats() {
         java.util.Map<String, Double> m = new java.util.HashMap<>(); long now = System.currentTimeMillis();
