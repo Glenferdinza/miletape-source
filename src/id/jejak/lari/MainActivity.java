@@ -123,7 +123,7 @@ public final class MainActivity extends Activity {
         if (updAsked) { updAsked = false; if (recView == null && onbView == null) updateSheet(); }
         else lookUpdate();
         if (pref.getBoolean("onb", false) && onbView == null && tour == null && recView == null && detail == null && RunService.live == null && !NEWS.equals(pref.getString("seen", ""))) {
-            pref.edit().putString("seen", NEWS).apply(); toast("Ada yang baru di Miletape " + NEWS, "Lihat", () -> openPane(ALL));
+            pref.edit().putString("seen", NEWS).apply(); toast("Ada fitur baru di Miletape", "Lihat", () -> openPane(ALL));
         }
     }
 
@@ -487,11 +487,12 @@ public final class MainActivity extends Activity {
 
         f.addView(lid(), new FrameLayout.LayoutParams(-1, topIn));
         LinearLayout top = Ui.col(this);
-        gpsText = pill(""); top.addView(gpsText, new LinearLayout.LayoutParams(-2, Ui.dp(40)));
+        gpsText = pill(""); gpsText.setEllipsize(android.text.TextUtils.TruncateAt.END); top.addView(gpsText, new LinearLayout.LayoutParams(-2, Ui.dp(40)));
         gpsText.setOnClickListener(v -> { if (RunService.live != null) openRec(true); else gpsSheet(); }); Ui.role(gpsText, "android.widget.Button");
         mapChip = pill(""); mapChip.setVisibility(View.GONE); top.addView(mapChip, Ui.lp(-2, Ui.dp(44), 0, 8, 0, 0));
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-2, -2); tp.setMargins(Ui.dp(16), topIn + Ui.dp(10), Ui.dp(16), 0);
-        f.addView(top, tp);
+        LinearLayout bar = Ui.row(this); bar.setGravity(Gravity.TOP); bar.addView(top, Ui.w(1)); bar.addView(accountBtn(), Ui.lp(-2, Ui.dp(40), 8, 0, 0, 0));
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, -2); tp.setMargins(Ui.dp(16), topIn + Ui.dp(10), Ui.dp(16), 0);
+        f.addView(bar, tp);
 
         LinearLayout p = Ui.col(this);
         p.setBackground(top(Ui.bg)); p.setClickable(true); p.setPadding(Ui.dp(24), Ui.dp(20), Ui.dp(24), Ui.dp(58 + 14) + botIn);
@@ -516,6 +517,16 @@ public final class MainActivity extends Activity {
         paintGoal();
         gpsLine();
         return f;
+    }
+
+    /** Kanan atas peta: tombol masuk, atau huruf depan akun kalau sudah masuk. */
+    private View accountBtn() {
+        String acc = Drive.account(this); boolean bad = acc != null && !Drive.busy && pref.getString("driveErr", null) != null;
+        TextView t = pill(acc == null ? "Masuk" : bad ? "Cek akun" : acc.substring(0, 1).toUpperCase(Locale.ROOT)); Ui.role(t, "android.widget.Button"); Ui.press(t);
+        if (acc == null || bad) { t.setTextColor(Ui.bg); t.setBackground(Ui.round(Ui.fg, 22)); } else { t.setTypeface(Ui.semi); t.setPadding(0, 0, 0, 0); t.setMinWidth(Ui.dp(40)); }
+        t.setContentDescription(acc == null ? "Masuk dengan Google" : bad ? "Cadangan terhenti, cek akun" : "Akun Google");
+        t.setOnClickListener(v -> { if (acc == null) pick(Drive.choose(), 14); else openPane("Akun dan cadangan"); });
+        return t;
     }
 
     /** Panel bawah dengan sumber peta dan tombol posisi di atasnya. Peta diberi tahu tingginya supaya titik tetap di tengah bagian yang terlihat. */

@@ -5,16 +5,17 @@ cd "$(dirname "$0")"
 W="$(cygpath -m "$LOCALAPPDATA")"
 BT="$W/Android/Sdk/build-tools/35.0.0"; AJ="$W/Android/Sdk/platforms/android-35/android.jar"
 export JAVA_HOME="$W/Programs/jdk-17"; J="$JAVA_HOME/bin"; export PATH="$J:$PATH"
-CODE=${CODE:-23}; NAME=${NAME:-1.9.8}
+CODE=${CODE:-24}; NAME=${NAME:-1.9.9}
 
 mkdir -p build/t
 "$J/javac" -encoding UTF-8 -d build/t src/id/jejak/lari/{RunEngine,Fmt,Interval,Recap,Coach,Plan,Mission,Predict,Tempo,Route,MapTile,Sky,Taste,Latin,Heading,Climb}.java test/EngineTest.java
 "$J/java" -cp build/t EngineTest > build/test.log 2>&1 || { grep -v "^OK" build/test.log; echo "tes gagal"; exit 1; }
 
 rm -rf build/{gen,cls,dex,res.zip,raw.apk,al.apk}; mkdir -p build/{gen,cls,dex}
-"$BT/aapt2.exe" compile --dir res -o build/res.zip
+bash tools/gerak.sh build/gerak # animasi lirik widget
+"$BT/aapt2.exe" compile --dir res -o build/res.zip & "$BT/aapt2.exe" compile --dir build/gerak -o build/gerak.zip; wait $!
 "$BT/aapt2.exe" link -o build/raw.apk -I "$AJ" -A assets -0 bin --manifest AndroidManifest.xml --java build/gen \
-  --min-sdk-version 33 --target-sdk-version 35 --version-code "$CODE" --version-name "$NAME" build/res.zip
+  --min-sdk-version 33 --target-sdk-version 35 --version-code "$CODE" --version-name "$NAME" build/res.zip build/gerak.zip
 "$J/javac" -encoding UTF-8 -Xlint:-options --release 17 -cp "$AJ" -d build/cls $(find src build/gen -name '*.java')
 "$J/jar" cf build/cls.jar -C build/cls .
 "$J/java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 33 --lib "$AJ" --output build/dex build/cls.jar

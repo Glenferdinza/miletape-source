@@ -192,6 +192,7 @@ public final class MusicService extends Service {
                 volOpen = true; h.removeCallbacks(volShut); h.postDelayed(volShut, 5000); changed();
             }
         });
+        registerReceiver(lit, new IntentFilter(Intent.ACTION_SCREEN_ON), RECEIVER_NOT_EXPORTED);
         registerReceiver(unplug, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), RECEIVER_NOT_EXPORTED);
     }
 
@@ -251,19 +252,18 @@ public final class MusicService extends Service {
     private Lyrics.Result words; private boolean wordsDone; private int wordAt = -1;
     private boolean volOpen; private final Runnable volShut = () -> { volOpen = false; changed(); };
     private final Runnable sing = this::sung;
-    /** Sapuan warna lirik di widget, hanya selama layar menyala dan aplikasinya tidak sedang dibuka. */
     private final Runnable wipe = this::wipe;
-    void wipe() {
-        h.removeCallbacks(wipe);
-        if (live != this || !want || !ready || wordAt < 0 || Update.front || !getSystemService(PowerManager.class).isInteractive()) return;
-        if (MusicWidget.sweep(this)) h.postDelayed(wipe, 250);
-    }
+    private final BroadcastReceiver lit = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { wipe(); } };
+    /** Gambar ulang widget kalau liriknya memang sedang terlihat bergerak. */
+    void wipe() { h.removeCallbacks(wipe); if (sweeping()) MusicWidget.paint(this); }
+    void wipeIn(long ms) { h.removeCallbacks(wipe); if (ms > 0) h.postDelayed(wipe, ms); }
+    /** Lirik widget bergerak hanya selama lagu jalan, layar menyala, dan aplikasinya tidak sedang dibuka. */
+    boolean sweeping() { return live == this && want && ready && words != null && words.synced && wordAt >= 0 && !Update.front && getSystemService(PowerManager.class).isInteractive(); }
     /** Bagian baris i yang sudah dinyanyikan, 0 sampai 1. Rumusnya sama dengan lirik di pemutar. */
-    float sung(int i) {
-        List<Lyrics.Line> l = words == null ? null : words.lines; if (l == null || i < 0 || i >= l.size()) return 1;
-        long f = l.get(i).timeMs, d = Fmt.sing(i + 1 < l.size() ? l.get(i + 1).timeMs - f : 0, l.get(i).text.length());
-        return Math.max(0, Math.min(1, (positionMs() + 115 - f) / (float) Math.max(1, d)));
-    }
+    float sung(int i) { return words == null || i < 0 || i >= words.lines.size() ? 1 : Math.max(0, Math.min(1, (positionMs() + 115 - words.lines.get(i).timeMs) / Math.max(1, sing(i)))); }
+    private float sing(int i) { List<Lyrics.Line> l = words.lines; return Fmt.sing(i + 1 < l.size() ? l.get(i + 1).timeMs - l.get(i).timeMs : 0, l.get(i).text.length()); }
+    /** Lama menyanyikan baris i pada kecepatan putar sekarang, dalam milidetik. */
+    float span(int i) { return words == null || i < 0 || i >= words.lines.size() ? 0 : sing(i) / Ui.pref(this).getFloat("ytSpeed", 1); }
     private boolean noteLyric() { return Ui.pref(this).getBoolean("noteLyric", false); }
     Lyrics.Result lines() { return words; }
     int lineAt() { return wordAt; }
@@ -285,8 +285,7 @@ public final class MusicService extends Service {
         h.removeCallbacks(sing);
         if (live != this || words == null || !words.synced) return;
         long p = positionMs() + 115; int i = Lyrics.activeIndex(words.lines, p);
-        if (i != wordAt) { wordAt = i; if (noteLyric()) { meta(); getSystemService(NotificationManager.class).notify(2, note()); } MusicWidget.paint(this); }
-        wipe();
+        if (i != wordAt) { int was = i > wordAt && wordAt >= 0 && p - words.lines.get(i).timeMs < 700 ? wordAt : -1; wordAt = i; if (noteLyric()) { meta(); getSystemService(NotificationManager.class).notify(2, note()); } MusicWidget.paint(this, was); }
         if (want && ready && i + 1 < words.lines.size()) h.postDelayed(sing, Math.max(60, (long) ((words.lines.get(i + 1).timeMs - p) / Ui.pref(this).getFloat("ytSpeed", 1)) + 10));
     }
     /** Mode lirik: baris yang dinyanyikan jadi judul, baris berikutnya di bawahnya dengan warna redup bawaan Android. */
@@ -610,7 +609,7 @@ public final class MusicService extends Service {
         if (live == this) live = null;
         h.removeCallbacksAndMessages(null);
         am.abandonAudioFocusRequest(focus);
-        unregisterReceiver(unplug);
+        unregisterReceiver(unplug); unregisterReceiver(lit);
         if (src != null) src.kill();
         if (eq != null) eq.release();
         if (wake.isHeld()) wake.release();
