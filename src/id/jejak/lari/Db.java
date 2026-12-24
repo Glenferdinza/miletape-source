@@ -28,7 +28,7 @@ final class Db extends SQLiteOpenHelper {
     private static Db one;
     static synchronized Db get(Context c) { return one == null ? one = new Db(c.getApplicationContext()) : one; }
 
-    private Db(Context c) { super(c, "jejak.db", null, 7); setWriteAheadLoggingEnabled(true); }
+    private Db(Context c) { super(c, "jejak.db", null, 8); setWriteAheadLoggingEnabled(true); }
 
     private static final String SHOES = "CREATE TABLE shoes(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, base REAL DEFAULT 0, lim INTEGER DEFAULT 500, retired INTEGER DEFAULT 0)";
 
@@ -37,7 +37,7 @@ final class Db extends SQLiteOpenHelper {
                 + "done INTEGER DEFAULT 0, deleted INTEGER DEFAULT 0, batt0 INTEGER, batt1 INTEGER DEFAULT -1, best1 INTEGER DEFAULT -1,"
                 + "best5 INTEGER DEFAULT -1, target REAL DEFAULT 0, thumb TEXT, iv TEXT, feel INTEGER DEFAULT 0, note TEXT, shoe INTEGER DEFAULT 0, spm INTEGER DEFAULT 0, sig TEXT)");
         d.execSQL(SHOES); v4(d); v5(d); v6(d); v7(d);
-        d.execSQL("CREATE TABLE points(run INTEGER, seg INTEGER, lat REAL, lon REAL, alt REAL, wall INTEGER, d REAL, m INTEGER)");
+        d.execSQL("CREATE TABLE points(run INTEGER, seg INTEGER, lat REAL, lon REAL, alt REAL, wall INTEGER, d REAL, m INTEGER, est INTEGER DEFAULT 0)");
         d.execSQL("CREATE INDEX pr ON points(run)");
     }
 
@@ -67,6 +67,7 @@ final class Db extends SQLiteOpenHelper {
         if (a < 5) v5(d);
         if (a < 6) v6(d);
         if (a < 7) v7(d);
+        if (a < 8) d.execSQL("ALTER TABLE points ADD COLUMN est INTEGER DEFAULT 0");
     }
 
     /** Lagu yang terdengar selama lari. */
@@ -97,8 +98,15 @@ final class Db extends SQLiteOpenHelper {
         ContentValues v = new ContentValues();
         v.put("run", run); v.put("seg", p.seg); v.put("lat", p.lat); v.put("lon", p.lon);
         if (!Double.isNaN(p.alt)) v.put("alt", p.alt);
-        v.put("wall", p.wall); v.put("d", p.d); v.put("m", p.m);
+        v.put("wall", p.wall); v.put("d", p.d); v.put("m", p.m); if (p.est) v.put("est", 1);
         getWritableDatabase().insert("points", null, v);
+    }
+
+    /** Titik perkiraan yang digeser setelah GPS kembali. */
+    void bend(long run, List<RunEngine.Pt> l) {
+        SQLiteDatabase d = getWritableDatabase(); d.beginTransaction();
+        try { for (RunEngine.Pt p : l) d.execSQL("UPDATE points SET lat=?, lon=? WHERE run=? AND est=1 AND seg=? AND d=?", new Object[]{p.lat, p.lon, run, p.seg, p.d}); d.setTransactionSuccessful(); }
+        finally { d.endTransaction(); }
     }
 
     void moving(long run, long ms, double dist) {
@@ -225,11 +233,11 @@ final class Db extends SQLiteOpenHelper {
 
     List<RunEngine.Pt> points(long run) {
         List<RunEngine.Pt> l = new ArrayList<>();
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT seg,lat,lon,alt,wall,d,m FROM points WHERE run=? ORDER BY rowid", new String[]{"" + run})) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT seg,lat,lon,alt,wall,d,m,est FROM points WHERE run=? ORDER BY rowid", new String[]{"" + run})) {
             while (c.moveToNext()) {
                 RunEngine.Pt p = new RunEngine.Pt();
                 p.seg = c.getInt(0); p.lat = c.getDouble(1); p.lon = c.getDouble(2); p.alt = c.isNull(3) ? Double.NaN : c.getDouble(3);
-                p.wall = c.getLong(4); p.d = c.getDouble(5); p.m = c.getLong(6);
+                p.wall = c.getLong(4); p.d = c.getDouble(5); p.m = c.getLong(6); p.est = c.getInt(7) == 1;
                 l.add(p);
             }
         }

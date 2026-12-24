@@ -10,7 +10,8 @@ Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/JejakApp
 - Jarak, waktu, pace kini, rata-rata, dan split per km.
 - Jeda otomatis saat berhenti. Waktu berhenti tidak ikut dihitung.
 - Pace di layar memakai kecepatan Doppler GPS, jadi angkanya menyusul perubahan dalam sekitar 8 detik.
-- Selama GPS belum dapat, jarak dihitung dari langkah kaki.
+- Selama GPS belum dapat atau hilang, jarak dihitung dari langkah kaki. Posisinya diperkirakan dari giroskop dan lokasi gabungan (Fused), digambar putus-putus, lalu dibetulkan begitu GPS kembali.
+- Tanjakan, turunan, dan grafik ketinggian tiap lari, dihitung di HP.
 
 **GPS**
 - Status menghitung satelit yang benar-benar dipakai ("2 dari 4 satelit siap"), lengkap dengan saran kalau sinyal lemah.
@@ -41,7 +42,7 @@ Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/JejakApp
 
 Data lari disimpan di database SQLite di HP. Jejak tidak punya server dan tidak mengirim data lari ke mana pun. Data hanya keluar dari HP kalau kamu sendiri menekan Bagikan, SOS, atau membuat cadangan.
 
-Internet dipakai untuk musik (YouTube Music, katalog terbuka), lirik (LRCLIB), huruf Latin untuk lirik Jepang dan Mandarin (Google Terjemahan), penanda bagian bukan musik kalau dinyalakan (SponsorBlock), detail peta, data orbit satelit, dan cek versi baru sekali sehari. Layanan itu melihat alamat IP dan lagu yang diminta, bukan data lari. Lokasi hanya dibaca selama lari atau saat menyiapkan GPS, tidak di latar belakang.
+Internet dipakai untuk musik (YouTube Music, katalog terbuka), lirik (LRCLIB), huruf Latin untuk lirik Jepang dan Mandarin (Google Terjemahan), penanda bagian bukan musik kalau dinyalakan (SponsorBlock), detail peta, data ketinggian (AWS), data orbit satelit, dan cek versi baru sekali sehari. Layanan itu melihat alamat IP dan lagu yang diminta, bukan data lari. Lokasi hanya dibaca selama lari atau saat menyiapkan GPS, tidak di latar belakang.
 
 ## Membangun dari source
 
@@ -98,6 +99,8 @@ python tools/sim_lari.py
 | `src/.../MainActivity.java` | Semua layar, dibuat lewat kode tanpa XML layout |
 | `src/.../Fly.java` | Tayangan ulang rute: kamera miring dan pembuat video |
 | `src/.../Card.java` | Desain gambar untuk dibagikan |
+| `src/.../Heading.java` | Arah gerak dari giroskop saat GPS hilang |
+| `src/.../Dem.java`, `Climb.java` | Petak ketinggian dan hitungan tanjakan |
 | `src/.../Latin.java` | Huruf Korea ke Latin |
 | `src/.../Update.java` | Cek versi baru dari `web/rilis.json`, unduh APK dari GitHub, cocokkan SHA-256, lalu pasang |
 | `res/` | Ikon, huruf, tema, widget |
@@ -118,6 +121,7 @@ Di Vercel, buat project dari repo ini dengan **Root Directory** `web` dan Framew
 ## Kredit
 
 - Data peta © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright), petak dari OpenMapTiles dan OpenFreeMap.
+- Ketinggian dari [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) (Mapzen, AWS Open Data). Data SRTM dan GMTED2010 dari USGS, ETOPO1 dari NOAA.
 - Huruf IBM Plex, lisensi SIL Open Font License (`licenses/IBM-Plex-OFL.txt`).
 - Klien YouTube Music (`YtMusic.java`, `YtCache.java`) dan efek lirik (`SungText.java`) ditulis ulang di Java dari [ytm-rs](https://github.com/grapedjuice/ytm-rs), GPL-3.0. Jejak tidak berafiliasi dengan YouTube atau Google. Jalurnya tidak resmi dan bisa berhenti bekerja kapan saja.
 - Musik dari Audius, Internet Archive, dan Jamendo mengikuti lisensi masing-masing lagu. Hak cipta lagu di YouTube Music tetap milik pemegang haknya.

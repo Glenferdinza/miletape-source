@@ -183,6 +183,30 @@ final class Ui {
         }
     }
 
+    /** Penampang ketinggian sepanjang rute. */
+    static final class Hill extends View {
+        Climb k; double len;
+        Hill(Context c) { super(c); }
+        @Override protected void onDraw(Canvas c) {
+            if (k == null) return;
+            double span = Math.max(20, k.high - k.low), lo = (k.high + k.low - span) / 2; // rute datar tetap terlihat datar
+            float l = dp(52), r = getWidth() - dp(4), t = dp(10), b = getHeight() - dp(26);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTypeface(med); p.setTextSize(dp(13));
+            for (int i = 0; i < 2; i++) {
+                float y = i == 0 ? t : b;
+                p.setColor(line()); p.setStrokeWidth(dp(1)); c.drawLine(l, y, r, y, p);
+                p.setColor(dim()); c.drawText(Math.round(i == 0 ? lo + span : lo) + " m", 0, y + dp(4.5f), p);
+            }
+            p.setColor(dim()); c.drawText("0", l, getHeight() - dp(6), p);
+            p.setTextAlign(Paint.Align.RIGHT); c.drawText(Fmt.km(len) + " km", r, getHeight() - dp(6), p);
+            Path q = new Path(); int n = k.line.length;
+            for (int i = 0; i < n; i++) { float x = l + (r - l) * i / (n - 1), y = (float) (b - (b - t) * (k.line[i] - lo) / span); if (i == 0) q.moveTo(x, y); else q.lineTo(x, y); }
+            Path f = new Path(q); f.lineTo(r, b); f.lineTo(l, b); f.close();
+            p.setStyle(Paint.Style.FILL); p.setColor(a(ac(), 40)); c.drawPath(f, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(3)); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(ac()); c.drawPath(q, p);
+        }
+    }
+
     /** Panah arah pulang. 0 derajat = lurus ke depan. */
     static final class Arrow extends View {
         float deg;

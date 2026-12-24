@@ -5,10 +5,10 @@ cd "$(dirname "$0")"
 W="$(cygpath -m "$LOCALAPPDATA")"
 BT="$W/Android/Sdk/build-tools/35.0.0"; AJ="$W/Android/Sdk/platforms/android-35/android.jar"
 export JAVA_HOME="$W/Programs/jdk-17"; J="$JAVA_HOME/bin"; export PATH="$J:$PATH"
-CODE=${CODE:-19}; NAME=${NAME:-1.9.4}
+CODE=${CODE:-20}; NAME=${NAME:-1.9.5}
 
 mkdir -p build/t
-"$J/javac" -encoding UTF-8 -d build/t src/id/jejak/lari/{RunEngine,Fmt,Interval,Recap,Coach,Plan,Mission,Predict,Tempo,Route,MapTile,Sky,Taste,Latin}.java test/EngineTest.java
+"$J/javac" -encoding UTF-8 -d build/t src/id/jejak/lari/{RunEngine,Fmt,Interval,Recap,Coach,Plan,Mission,Predict,Tempo,Route,MapTile,Sky,Taste,Latin,Heading,Climb}.java test/EngineTest.java
 "$J/java" -cp build/t EngineTest > build/test.log 2>&1 || { grep -v "^OK" build/test.log; echo "tes gagal"; exit 1; }
 
 rm -rf build/{gen,cls,dex,res.zip,raw.apk,al.apk}; mkdir -p build/{gen,cls,dex}

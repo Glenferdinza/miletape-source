@@ -261,6 +261,64 @@ public class EngineTest {
     }
 
     /** Lagu ditulis "artis/judul". */
+    /** Berjalan ke arah tertentu (derajat dari utara) dengan HP terpasang miring di saku. */
+    static void rot(Heading h, double deg, double mount, long ms) {
+        double a = Math.toRadians(90 - deg + mount) / 2, b = Math.toRadians(80) / 2; // putar di sumbu tegak, lalu HP berdiri 80 derajat
+        double zw = Math.cos(a), zz = Math.sin(a), xw = Math.cos(b), xx = Math.sin(b);
+        h.turn(zw * xx, zz * xx, zz * xw, zw * xw, ms);
+    }
+    static double wrap(double a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+
+    static void lost() {
+        Heading h = new Heading(); long t = 0;
+        check("arah belum siap", Double.isNaN(h.now(0)), "");
+        for (int i = 0; i < 20; i++, t += 1000) { for (int k = 0; k < 10; k++) rot(h, 90, 37, t + k * 100); h.course(90, 3, t + 900); }
+        check("arah timur", Math.abs(wrap(h.now(t))) < 0.02, "" + h.now(t));
+        for (int k = 0; k < 50; k++) rot(h, 0, 37, t += 100);
+        check("belok ke utara tanpa GPS", Math.abs(wrap(h.now(t) - Math.PI / 2)) < 0.03, "" + h.now(t));
+        check("arah kedaluwarsa", Double.isNaN(h.now(t + 5000)), "");
+        for (int k = 0; k < 50; k++) h.turn(0, 0, 0, 1, t += 100);
+        check("HP pindah posisi, arah tidak dipakai", Double.isNaN(h.now(t)), "");
+
+        // Lari ke timur 200 m dengan GPS, lalu terowongan: timur 100 m, utara 100 m. Arah sengaja meleset 10 derajat.
+        RunEngine e = new RunEngine(); e.start(0); t = 0; double x = 0;
+        for (; x <= 200; x += 3, t += 1000) e.onFix(LA, LO + x / MLON, 0, 4, 3, t, t);
+        double gx = x - 3, off = Math.toRadians(10); long n0 = t; int before = e.pts.size(); double d0 = e.dist;
+        for (int i = 0; i < 200; i++) e.step(1, t = n0 + i * 333, (i < 100 ? 0 : Math.PI / 2) + off, t);
+        int est = e.pts.size() - before; RunEngine.Pt end = e.pts.get(e.pts.size() - 1);
+        check("titik perkiraan saat GPS hilang", est >= 15 && end.est && Math.abs(e.dist - d0 - 200) < 1e-6 && (end.lat - LA) * MLAT > 80, est + " titik");
+        t += 1000; e.onFix(LA + 100 / MLAT, LO + (gx + 100) / MLON, 0, 5, 3, t, t);
+        double worst = 0;
+        for (RunEngine.Pt p : e.pts) if (p.est) { double px = (p.lon - LO) * MLON - gx, py = (p.lat - LA) * MLAT; worst = Math.max(worst, Math.min(Math.hypot(Math.max(0, Math.max(-px, px - 100)), py), Math.hypot(px - 100, Math.max(0, Math.max(-py, py - 100))))); }
+        check("garis perkiraan dibetulkan GPS", e.bent != null && !e.stepping() && worst < 9, String.format("meleset paling jauh %.1f m", worst));
+        check("perkiraan tidak jadi rekor", RunEngine.best(e.pts, 300) == -1, "");
+
+        // Tanpa arah: tidak menggambar tebakan, tapi lokasi gabungan boleh menolong.
+        RunEngine b = new RunEngine(); b.start(0); t = 0;
+        for (x = 0; x <= 100; x += 3, t += 1000) b.onFix(LA, LO + x / MLON, 0, 4, 3, t, t);
+        n0 = t; before = b.pts.size();
+        for (int i = 0; i < 150; i++) b.step(1, t = n0 + i * 333);
+        int blind = b.pts.size() - before; double bd = b.dist;
+        b.hint(LA, LO + 245 / MLON, 15, t, t); RunEngine.Pt q = b.pts.get(b.pts.size() - 1);
+        check("tanpa arah tidak menebak", blind <= 1 && b.stepping() && b.dist == bd && q.est && Math.abs((q.lon - LO) * MLON - 245) < 12, blind + " titik, " + Math.round((q.lon - LO) * MLON) + " m");
+        t += 6000; b.hint(LA + 900 / MLAT, LO, 15, t, t); check("loncatan Wi-Fi dibuang", b.pts.get(b.pts.size() - 1) == q, "");
+        RunEngine z = new RunEngine(); z.start(0); z.step(1, 100); z.hint(LA, LO, 20, 200, 200); z.hint(LA, LO, 50, 9000, 9000);
+        check("posisi awal dari lokasi gabungan", z.pts.size() == 1 && z.pts.get(0).est && z.dist == 1, "");
+    }
+
+    static void climb() {
+        Random r = new Random(5); int n = 251; double[] flat = new double[n], hill = new double[n];
+        for (int i = 0; i < n; i++) { double g = 1.5 * r.nextGaussian(); flat[i] = 100 + g; hill[i] = 100 + g + 60 * Math.max(0, 1 - Math.abs(i - 125) / 100.0); }
+        Climb f = Climb.of(flat, 5000), h = Climb.of(hill, 5000);
+        check("rute datar tidak punya tanjakan", f.up < 5 && f.down < 5, String.format("naik %.1f turun %.1f", f.up, f.down));
+        check("bukit 60 m", Math.abs(h.up - 60) < 6 && Math.abs(h.down - 60) < 6 && Math.abs(h.at(2500) - 158) < 4, String.format("naik %.1f turun %.1f", h.up, h.down));
+        flat[100] = 900; check("duri data dibuang", Climb.of(flat, 5000).up < 5, "");
+        int[] px = new int[65536]; for (int i = 0; i < px.length; i++) { int v = (int) ((32768 + 100 + i % 256 * 0.5) * 256); px[i] = v; }
+        check("baca petak ketinggian", Math.abs(Climb.read(px, 100.5, 40) - 150) < 0.01 && Math.abs(Climb.read(px, 101, 40) - 150.25) < 0.01 && Climb.read(px, 256, 256) > 227, "" + Climb.read(px, 101, 40));
+        List<RunEngine.Pt> l = new ArrayList<>(); for (int i = 0; i <= 10; i++) { RunEngine.Pt p = new RunEngine.Pt(); p.lat = LA; p.lon = LO + i * 50 / MLON; p.d = i * 50; l.add(p); }
+        double[] w = Climb.walk(l); check("contoh berjarak sama", w.length == 52 && Math.abs((w[3] - LO) * MLON - 20) < 0.1 && Climb.walk(l.subList(0, 2)) == null, "" + w.length);
+    }
+
     static void latin() {
         check("latin korea", Latin.korean("사랑해요 너를").equals("saranghaeyo neoreul") && Latin.korean("좋아 좋다").equals("joa jota") && Latin.korean("한국말 음악").equals("hangungmal eumak") && Latin.korean("설날 같이").equals("seollal gachi"), Latin.korean("사랑해요 너를 좋아 좋다 한국말 음악 설날 같이"));
         check("latin bahasa", "ko".equals(Latin.lang("사랑 baby")) && "ja".equals(Latin.lang("夜に駆ける")) && "zh".equals(Latin.lang("月亮代表")) && Latin.lang("I want it") == null, "");
@@ -314,7 +372,7 @@ public class EngineTest {
             g.onFix(LA, LO + gx / MLON, 100, 5, (float) Math.max(0, v + (v > 0 ? 0.1 * r.nextGaussian() : 0.03)), t, t);
             if (t > 85000 && back == 0 && g.state == RunEngine.RUNNING && Math.abs(g.livePace(t) - 330) < 15) back = t - 85000;
         }
-        latin(); taste();
+        latin(); lost(); climb(); taste();
         check("pace setelah jeda otomatis", back > 0 && back <= 6000, "dekat 5:30 setelah " + back / 1000 + " dtk lanjut lari");
     }
 }

@@ -71,7 +71,7 @@ public final class RunService extends Service implements LocationListener, andro
             id = resume; target = db.target(resume); iv = Interval.parse(db.interval(resume));
             eng.restore(db.points(resume), r == null ? 0 : r.moving);
             if (r != null && r.dist > eng.dist) { eng.byStep = r.dist - eng.dist; eng.dist = r.dist; while (eng.dist >= (eng.kmMarks.size() + 1) * 1000.0) eng.kmMarks.add(r.moving); }
-            eng.resume(now()); stepsFrom = eng.moving(now());
+            stored = eng.pts.size(); eng.resume(now()); stepsFrom = eng.moving(now());
             if (iv != null) ivPhase = iv.phase(eng.moving(now()));
             saidKm = eng.kmMarks.size();
             saidTarget = target > 0 && eng.dist >= target;
@@ -104,10 +104,46 @@ public final class RunService extends Service implements LocationListener, andro
             hasStep = sd != null;
             if (sd != null) sm.registerListener(this, sd, android.hardware.SensorManager.SENSOR_DELAY_NORMAL, 0);
         }
+        if (hasStep && pref.getBoolean("arah", true)) {
+            android.hardware.SensorManager sm = getSystemService(android.hardware.SensorManager.class);
+            android.hardware.Sensor rv = sm.getDefaultSensor(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR); // tanpa kompas, jadi tidak terganggu besi dan kabel
+            if (rv != null) { heading = new Heading(); sm.registerListener(this, rv, 100000, 0); }
+        }
         h.post(tick);
         if (countEnd > 0) h.postDelayed(goNow, countEnd - now());
         if (resume < 0) music();
         changed();
+    }
+
+    private Heading heading;                   // arah gerak dari giroskop, null kalau HP tidak punya sensornya
+    private int stored;                        // titik yang sudah masuk database
+    private boolean fusedOn;
+    /** Lokasi gabungan hanya dinyalakan saat GPS hilang: saat GPS bagus, titik GPS murni dan kecepatan Doppler-nya lebih tepat. */
+    private final LocationListener fused = new LocationListener() {
+        @Override public void onLocationChanged(Location l) {
+            if (!l.hasAccuracy() || now() - l.getElapsedRealtimeNanos() / 1000000 > 5000) return;
+            eng.hint(l.getLatitude(), l.getLongitude(), l.getAccuracy(), now(), System.currentTimeMillis()); store();
+        }
+        @Override public void onProviderDisabled(String p) { }
+        @Override public void onProviderEnabled(String p) { }
+    };
+
+    private void fused(boolean on) {
+        if (on == fusedOn) return;
+        try {
+            if (!on) lm.removeUpdates(fused);
+            else if (!lm.hasProvider(LocationManager.FUSED_PROVIDER)) return;
+            else lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, 5000, 0, fused, Looper.getMainLooper());
+            fusedOn = on;
+        } catch (SecurityException e) { fusedOn = false; }
+    }
+
+    /** Simpan titik baru, termasuk titik perkiraan dan yang digeser setelah GPS kembali. */
+    private void store() {
+        Db db = Db.get(this); boolean any = stored < eng.pts.size();
+        if (eng.bent != null) { int b = Math.min(eng.bent[1] + 1, stored); if (eng.bent[0] < b) db.bend(id, eng.pts.subList(eng.bent[0], b)); eng.bent = null; any = true; }
+        while (stored < eng.pts.size()) db.point(id, eng.pts.get(stored++));
+        if (any && listener != null) listener.run();
     }
 
     boolean hasStep;                           // sensor langkah ada dan boleh dipakai
@@ -116,10 +152,11 @@ public final class RunService extends Service implements LocationListener, andro
     private boolean calRun;
 
     @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+        if (e.sensor.getType() == android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR) { heading.turn(e.values[0], e.values[1], e.values[2], e.values[3], e.timestamp / 1000000); return; }
         if (eng.state != RunEngine.RUNNING) return;
         long n = now(); steps.add(e.timestamp / 1000000);
         boolean run = steps.spm(n) >= 130;
-        eng.step(stride(run), n);
+        eng.step(stride(run), n, heading == null ? Double.NaN : heading.now(n), System.currentTimeMillis()); store();
         if (eng.stepping()) { if (eng.kmMarks.size() > saidKm || target > 0 && !saidTarget) milestones(); calN = 0; return; }
         // Selama GPS bagus, ukur panjang langkahmu yang sebenarnya untuk dipakai saat GPS hilang.
         if (calN == 0 || run != calRun) { calN = 0; calRun = run; calD = eng.dist; }
@@ -228,9 +265,11 @@ public final class RunService extends Service implements LocationListener, andro
 
     @Override public void onLocationChanged(Location l) {
         int before = eng.state;
+        if (heading != null && l.hasBearing() && l.hasSpeed() && l.getAccuracy() <= 15) heading.course(l.getBearing(), l.getSpeed(), l.getElapsedRealtimeNanos() / 1000000);
         RunEngine.Pt p = eng.onFix(l.getLatitude(), l.getLongitude(), l.hasAltitude() ? l.getAltitude() : Double.NaN,
                 l.hasAccuracy() ? l.getAccuracy() : 10, l.hasSpeed() ? l.getSpeed() : Float.NaN, l.getTime(), l.getElapsedRealtimeNanos() / 1000000);
-        if (p != null) { Db.get(this).point(id, p); milestones(); wayStep(p); }
+        store();
+        if (p != null) { milestones(); wayStep(p); }
         if (before != eng.state) say(eng.state == RunEngine.AUTO ? "Dijeda otomatis" : "Lanjut");
         if (p != null || before != eng.state) changed();
     }
@@ -283,7 +322,7 @@ public final class RunService extends Service implements LocationListener, andro
     }
 
     private void stop() {
-        gps(false);
+        gps(false); fused(false);
         getSystemService(android.hardware.SensorManager.class).unregisterListener(this);
         if (MusicService.live != null) MusicService.live.rhythm(0, false);
         h.removeCallbacks(tick); h.removeCallbacks(goNow);
@@ -309,6 +348,7 @@ public final class RunService extends Service implements LocationListener, andro
                 batt = battery();
                 if (!saidBatt && battery() <= 15) { saidBatt = true; voice.buzz(0, 200, 100, 200); say("Baterai tinggal " + battery() + " persen"); }
             }
+            fused(gpsOn && eng.state == RunEngine.RUNNING && gpsLost());
             intervalStep(n);
             if (guard != null && eng.state == RunEngine.RUNNING) {
                 double pc = eng.currentPace(n);

@@ -336,14 +336,15 @@ final class MapView extends View {
     }
 
     private void track(Canvas c, double s) {
-        Path q = new Path(); int seg = -1; float px = 0, py = 0;
+        Path q = new Path(), g = new Path(); int seg = -1; float px = 0, py = 0;
         for (int i = 0; i < pts.size(); i++) {
-            RunEngine.Pt a = pts.get(i); boolean head = live && i == pts.size() - 1 && !Double.isNaN(hereLat);
+            RunEngine.Pt a = pts.get(i); Path w = a.est ? g : q; boolean head = live && i == pts.size() - 1 && !Double.isNaN(hereLat);
             float x = sx(head ? hereLon : a.lon, s), y = sy(head ? hereLat : a.lat, s);
-            if (a.seg != seg) { q.moveTo(x, y); seg = a.seg; }
-            else if (i < pts.size() - 1 && Math.abs(x - px) + Math.abs(y - py) < 2 * dp) continue; else q.lineTo(x, y);
+            if (a.seg != seg) { w.moveTo(x, y); seg = a.seg; }
+            else if (i < pts.size() - 1 && Math.abs(x - px) + Math.abs(y - py) < 2 * dp) continue; else w.lineTo(x, y);
             px = x; py = y;
         }
+        if (!g.isEmpty()) { p.setPathEffect(new DashPathEffect(new float[]{dp, 10 * dp}, 0)); stroke(c, g, 5 * dp, Ui.AC, Ui.INK); p.setPathEffect(null); } // putus-putus: posisi perkiraan
         stroke(c, q, 6 * dp, Ui.AC, Ui.INK); // tepi tinta supaya kuning terbaca di peta terang
         RunEngine.Pt a = pts.get(0);
         ring(c, sx(a.lon, s), sy(a.lat, s), 8 * dp, Ui.fg, Ui.bg);

@@ -95,6 +95,9 @@ final class Share {
     private static Uri uri(File f) { return new Uri.Builder().scheme("content").authority("id.jejak.lari.files").path(f.getName()).build(); }
 
     static void gpx(Activity a, Db.Run r, List<RunEngine.Pt> pts, double trim, Runnable fail) {
+        // Ketinggian dari GPS sering meleset belasan meter, jadi diganti kalau data permukaan buminya sudah ada di HP.
+        Climb k = new Dem(a).climb(pts);
+        if (k != null) for (RunEngine.Pt p : pts) p.alt = k.at(p.d - pts.get(0).d);
         File f = file(a, r, trim > 0 ? "-samar.gpx" : ".gpx");
         try (OutputStream o = new FileOutputStream(f)) {
             o.write(Fmt.gpx(pts, "Lari " + Fmt.date(r.started, "d MMMM yyyy"), trim).getBytes(StandardCharsets.UTF_8));

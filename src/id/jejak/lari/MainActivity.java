@@ -1576,8 +1576,8 @@ public final class MainActivity extends Activity {
         l.addView(d);
 
         // Selisih antara jarak tersimpan dan panjang garis GPS = bagian yang dihitung dari langkah.
-        double line = 0; for (int i = 1; i < pts.size(); i++) if (pts.get(i).seg == pts.get(i - 1).seg) line += pts.get(i).d - pts.get(i - 1).d;
-        if (r.dist - line > 30) l.addView(Ui.tv(this, (line < 1 ? "Semua jaraknya" : Fmt.km(r.dist - line) + " km") + " perkiraan dari langkah, karena GPS belum dapat", 16, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 2, 0, 0));
+        double line = 0; for (int i = 1; i < pts.size(); i++) if (!pts.get(i).est && pts.get(i).seg == pts.get(i - 1).seg) line += pts.get(i).d - pts.get(i - 1).d;
+        if (r.dist - line > 30) l.addView(Ui.tv(this, (line < 1 ? "Semua jaraknya" : Fmt.km(r.dist - line) + " km") + " perkiraan dari langkah, karena GPS tidak dapat sinyal" + (pts.stream().anyMatch(q -> q.est) ? ". Garis putus-putus di peta adalah posisi perkiraannya." : ""), 16, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 2, 0, 0));
         List<String[]> v = new ArrayList<>();
         v.add(new String[]{Fmt.time(r.moving), "Waktu"}); v.add(new String[]{Fmt.pace(r.moving / r.dist), "Pace /km"});
         v.add(new String[]{"" + Math.round(pref.getInt("kg", 60) * r.dist / 1000 * 1.036), "Kalori, perkiraan"});
@@ -1598,6 +1598,10 @@ public final class MainActivity extends Activity {
             for (int i = 0; i < e.kmMarks.size(); i++) split(l, "" + (i + 1), e.splitSec(i), fast, i > 0);
             double rest = r.dist - e.kmMarks.size() * 1000.0;
             if (rest >= 100) split(l, Fmt.km(rest), (r.moving - e.kmMarks.get(e.kmMarks.size() - 1)) / rest, fast, true);
+        }
+
+        if (pref.getBoolean("tinggi", true) && Climb.walk(pts) != null) {
+            FrameLayout hb = new FrameLayout(this); hb.setMinimumHeight(Ui.dp(292)); l.addView(hb, new LinearLayout.LayoutParams(-1, -2)); hill(hb, pts, r.dist, false); // ruangnya dipesan dulu supaya isi di bawahnya tidak bergeser
         }
 
         double[] sg = Route.parse(r.sig);
@@ -1774,6 +1778,38 @@ public final class MainActivity extends Activity {
         c.addView(r, Ui.lp(-1, -2, 0, gap ? 14 : 0, 0, 0));
     }
 
+    /** Tanjakan, turunan, dan penampang ketinggian. Petaknya kecil dan diunduh sekali, mengikuti aturan unduh peta. */
+    private void hill(FrameLayout box, List<RunEngine.Pt> pts, double dist, boolean ask) {
+        Dem dem = new Dem(this); LinearLayout c = Ui.col(this); box.removeAllViews(); box.addView(c, new FrameLayout.LayoutParams(-1, -2));
+        c.addView(sub("Ketinggian", null));
+        TextView st = Ui.tv(this, "Menghitung ketinggian", 16, Ui.reg, Ui.dim()); c.addView(st, Ui.lp(-1, -2, 0, 6, 0, 0));
+        MapStore m = MapStore.get(this); boolean may = ask || m.auto();
+        netPool.execute(() -> {
+            Climb k = null; int need = 0; boolean fail = false;
+            try {
+                List<Long> want = dem.missing(Climb.walk(pts)); need = want.size();
+                if (need > 0 && may) { dem.load(want); need = 0; }
+                if (need == 0) k = dem.climb(pts);
+            } catch (java.io.IOException | RuntimeException e) { android.util.Log.w("jejak", "ketinggian: " + e); fail = true; }
+            Climb got = k; int left = need; boolean bad = fail;
+            h.post(() -> {
+                if (isDestroyed() || !box.isAttachedToWindow() && detail == null) return;
+                if (got == null) {
+                    st.setText(bad || left == 0 || m.link() == 0 ? "Data ketinggian belum bisa diunduh. Butuh internet sekali saja." : "Butuh data sekitar " + left * 35 + " KB, sekali unduh untuk daerah ini.");
+                    TextView go = Ui.button(this, bad || m.link() == 0 ? "Coba lagi" : "Unduh", Ui.a(Ui.fg, 26), Ui.fg, 48); go.setTextSize(16); go.setOnClickListener(v -> hill(box, pts, dist, true));
+                    c.addView(go, Ui.lp(-1, Ui.dp(48), 0, 14, 0, 0)); box.setMinimumHeight(0); return;
+                }
+                c.removeView(st);
+                LinearLayout s = Ui.row(this); s.setGravity(Gravity.TOP);
+                stat(s, Math.round(got.up) + " m", "Naik", 23); stat(s, Math.round(got.down) + " m", "Turun", 23); stat(s, Math.round(got.high) + " m", "Titik tertinggi", 23);
+                c.addView(s, Ui.lp(-1, -2, 0, 10, 0, 0));
+                Ui.Hill g = new Ui.Hill(this); g.k = got; g.len = dist;
+                g.setContentDescription("Grafik ketinggian dari " + Math.round(got.low) + " sampai " + Math.round(got.high) + " meter"); c.addView(g, Ui.lp(-1, Ui.dp(130), 0, 14, 0, 0));
+                c.addView(Ui.tv(this, "Perkiraan dari peta ketinggian. Jembatan dan gundukan kecil tidak terbaca.", 14, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 8, 0, 0));
+            });
+        });
+    }
+
     private void closeDetail() {
         if (detail == null) return;
         View v = detail; detail = null; pane = null; leave = null; builderMap = null;
@@ -1934,6 +1970,7 @@ public final class MainActivity extends Activity {
                 stepper(g, "Batas ruang", "mapCap", 50, 10, 300, 10, x -> x + " MB", () -> netPool.execute(m::trim));
                 toggle(g, "Peta berwarna", "Air biru dan taman hijau. Kalau mati, peta satu warna", "petaWarna", () -> { MapView.vivid = pref.getBoolean("petaWarna", true); MapView.refresh(); });
                 toggle(g, "Putar ulang rute setelah lari", "Tayangan singkat dari awal sampai akhir", "putarUlang", null);
+                toggle(g, "Ketinggian rute", "Tanjakan dan turunan tiap lari, dihitung di HP", "tinggi", null);
                 toggle(g, "Unduh lewat data seluler", "Kalau mati, peta diunduh sendiri hanya lewat Wi-Fi", "mapCell", false, null);
                 link(g, "Unduh peta sekitar sini", "Wilayah 12 x 12 km di sekitar posisimu", () -> {
                     List<Long> need = Double.isNaN(lastLat) ? null : m.around(lastLat, lastLon);
@@ -1943,7 +1980,7 @@ public final class MainActivity extends Activity {
                     else { m.fetch(need); toast("Mengunduh " + need.size() + " petak, " + mb(need), null, null); }
                 });
                 link(g, "Hapus peta detail", "Peta Indonesia dasar tetap ada", () -> { m.clear(); MapView.refresh(); go(tab); toast("Peta detail dihapus", null, null); });
-                note = "Peta dasar seluruh Indonesia sudah ada di aplikasi. Jalan kecil diunduh sekali di tempat kamu lari, lalu bisa dipakai tanpa internet. Kalau penuh, yang paling lama tidak dipakai dibuang.\n\nPeta " + MapStore.CREDIT + ".";
+                note = "Peta dasar seluruh Indonesia sudah ada di aplikasi. Jalan kecil diunduh sekali di tempat kamu lari, lalu bisa dipakai tanpa internet. Kalau penuh, yang paling lama tidak dipakai dibuang.\n\nPeta " + MapStore.CREDIT + ". " + Dem.CREDIT + ".";
                 break;
             }
             case "Latihan 5 km": {

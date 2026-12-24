@@ -16,6 +16,7 @@ public final class RunEngine {
         public double lat, lon, alt, d;        // d = jarak kumulatif (m)
         public long wall, m;                   // m = waktu bergerak kumulatif (ms)
         public int seg;
+        public boolean est;                    // posisi perkiraan selama GPS hilang
     }
 
     public final List<Pt> pts = new ArrayList<>();
@@ -30,6 +31,16 @@ public final class RunEngine {
     public double byStep;                      // bagian dari dist yang berasal dari langkah (m)
     private double waiting;                    // langkah sejak titik GPS terakhir, dihitung hanya kalau GPS ternyata hilang
     private boolean stepping;
+
+    // Posisi perkiraan selama GPS hilang: maju per langkah ke arah dari giroskop, dibetulkan lokasi gabungan (Fused) kalau ada.
+    static final double DRIFT = 0.12, BLIND = 1, LIMIT = 60; // meter tak pasti per meter langkah, dengan dan tanpa arah; di atas LIMIT tidak digambar
+    private double wE, wN, wBlind;             // langkah yang masih ditahan: ke timur, ke utara, dan yang tanpa arah
+    private boolean eOn;
+    private double eLat, eLon, eSig;
+    private long hintAt = -1;
+    private int eFrom = -1;                    // indeks titik perkiraan pertama
+    /** Rentang titik yang baru digeser supaya bertemu GPS, {dari, sampai}. Pemanggil menyimpannya lalu mengosongkan. */
+    public int[] bent;
 
     private long base, since = -1, stillSince = -1, lastT = -1;
     private int seg, rejects, goCount;
@@ -64,27 +75,81 @@ public final class RunEngine {
     }
 
     /** Satu langkah kaki. Dipakai untuk jarak hanya selama GPS belum dapat atau hilang. */
-    public void step(double meters, long now) {
+    public void step(double meters, long now) { step(meters, now, Double.NaN, 0); }
+
+    /** @param dir arah gerak dalam radian dari timur berlawanan jarum jam, NaN kalau tidak diketahui */
+    public void step(double meters, long now, double dir, long wall) {
         if (state != RUNNING) return;
         waiting += meters;
+        if (Double.isNaN(dir)) wBlind += meters; else { wE += meters * Math.cos(dir); wN += meters * Math.sin(dir); }
         if (lastFixAt >= 0 && now - lastFixAt <= LOST_MS) return;
         // Titik GPS berikutnya memulai garis baru, supaya jarak yang sama tidak dihitung dua kali.
-        if (!stepping) { stepping = true; breakSegment(); }
-        dist += waiting; byStep += waiting; waiting = 0;
+        if (!stepping) {
+            boolean from = has; stepping = true; breakSegment();
+            if (from && !pts.isEmpty()) { eOn = true; eLat = kLat; eLon = kLon; eSig = Math.min(15, Math.sqrt(kVar)); guess(now, wall); }
+        }
+        double m = waiting;
+        dist += m; byStep += m; waiting = 0;
         while (dist >= (kmMarks.size() + 1) * 1000.0) kmMarks.add(moving(now));
+        if (eOn) {
+            eLat += wN / 111195; eLon += wE / (111195 * Math.cos(Math.toRadians(eLat)));
+            eSig += (m - wBlind) * DRIFT + wBlind * BLIND;
+            if (far()) guess(now, wall);
+        }
+        wE = wN = wBlind = 0;
+    }
+
+    /** Lokasi gabungan dari Wi-Fi, menara, dan sensor. Hanya membetulkan posisi, jaraknya tetap dari langkah. */
+    public void hint(double lat, double lon, float acc, long now, long wall) {
+        if (!stepping || state != RUNNING || acc > MAX_ACC || hintAt >= 0 && now - hintAt < 5000) return;
+        if (!eOn) { hintAt = now; eOn = true; eLat = lat; eLon = lon; eSig = acc; guess(now, wall); return; }
+        if (hav(eLat, eLon, lat, lon) > 3 * (eSig + acc)) return; // loncatan Wi-Fi
+        hintAt = now;
+        double k = eSig * eSig / (eSig * eSig + acc * acc);
+        eLat += k * (lat - eLat); eLon += k * (lon - eLon); eSig *= Math.sqrt(1 - k);
+        if (far()) guess(now, wall);
+    }
+
+    private boolean far() { Pt l = pts.isEmpty() ? null : pts.get(pts.size() - 1); return eSig <= LIMIT && (l == null || !l.est || eFrom < 0 || hav(l.lat, l.lon, eLat, eLon) >= 10); }
+
+    private void guess(long now, long wall) {
+        Pt p = new Pt(); p.lat = eLat; p.lon = eLon; p.alt = Double.NaN; p.d = dist; p.wall = wall; p.seg = seg; p.est = true; p.m = moving(now);
+        if (!pts.isEmpty()) p.m = Math.max(p.m, pts.get(pts.size() - 1).m);
+        if (eFrom < 0) eFrom = pts.size();
+        pts.add(p);
+    }
+
+    /** GPS kembali: putar dan regangkan garis perkiraan supaya ujungnya tepat di posisi GPS. */
+    private void bend(double lat, double lon) {
+        int a = eFrom, b = pts.size() - 1;
+        if (a < 0 || b <= a) return;
+        Pt s = pts.get(a), e = pts.get(b);
+        double mx = 111195 * Math.cos(Math.toRadians(s.lat)), my = 111195, ex = (e.lon - s.lon) * mx, ey = (e.lat - s.lat) * my, tx = (lon - s.lon) * mx, ty = (lat - s.lat) * my;
+        double len = Math.max(1, dist - s.d), q = ex * ex + ey * ey, r = Math.hypot(tx, ty);
+        if (r > len * 1.3 + 40) return; // tidak mungkin dicapai dengan langkah sebanyak itu
+        double re = q == 0 ? 0 : (tx * ex + ty * ey) / q, im = q == 0 ? 0 : (ty * ex - tx * ey) / q, z = Math.hypot(re, im);
+        // Salah arah tetap sepanjang jalan: putar. Kalau ujungnya terlalu dekat dengan awal, geser bertahap saja.
+        boolean spin = Math.sqrt(q) > 30 && z > 0.6 && z < 1.6 && re > 0.7 * z;
+        for (int i = a; i <= b; i++) {
+            Pt p = pts.get(i); double x = (p.lon - s.lon) * mx, y = (p.lat - s.lat) * my, f = (p.d - s.d) / Math.max(1, e.d - s.d);
+            double nx = spin ? x * re - y * im : x + (tx - ex) * f, ny = spin ? x * im + y * re : y + (ty - ey) * f;
+            p.lon = s.lon + nx / mx; p.lat = s.lat + ny / my;
+        }
+        bent = new int[]{a, b};
     }
 
     public boolean stepping() { return stepping; }
 
     private void breakSegment() {
-        has = false; rejects = 0; goCount = 0; vNow = -1;
+        has = false; rejects = 0; goCount = 0; vNow = -1; eOn = false; eFrom = -1; hintAt = -1;
         if (!pts.isEmpty()) seg = pts.get(pts.size() - 1).seg + 1;
     }
 
     /** @param speed m/s dari GPS, NaN kalau tidak ada. Mengembalikan titik baru, atau null kalau tidak ada. */
     public Pt onFix(double lat, double lon, double alt, float acc, float speed, long wall, long now) {
         if (acc > MAX_ACC) return null;
-        lastFixAt = now; waiting = 0; stepping = false;
+        if (stepping && state == RUNNING) { bend(lat, lon); breakSegment(); } // titik GPS mulai garis baru, terpisah dari perkiraan
+        lastFixAt = now; waiting = wE = wN = wBlind = 0; stepping = false;
         if (state == IDLE || state == PAUSED) return null;
         if (!has) {
             has = true; kLat = rLat = lat; kLon = rLon = lon; kVar = acc * acc; lastT = now;
@@ -190,7 +255,7 @@ public final class RunEngine {
         for (int j = 1; j < pts.size(); j++) {
             Pt q = pts.get(j);
             // Jarak perkiraan dari langkah tidak boleh jadi rekor.
-            if (q.seg != pts.get(j - 1).seg && q.d - pts.get(j - 1).d > 0.5) { i = j; continue; }
+            if ((q.est || q.seg != pts.get(j - 1).seg) && q.d - pts.get(j - 1).d > 0.5) { i = j; continue; }
             while (i + 1 < j && q.d - pts.get(i + 1).d >= meters) i++;
             double dd = q.d - pts.get(i).d;
             if (dd < meters) continue;

@@ -38,7 +38,7 @@ final class Backup {
                 for (RunEngine.Pt p : db.points(r.id)) {
                     w.beginArray().value(p.seg).value(p.lat).value(p.lon);
                     if (Double.isNaN(p.alt)) w.nullValue(); else w.value(p.alt);
-                    w.value(p.wall).value(p.d).value(p.m).endArray();
+                    w.value(p.wall).value(p.d).value(p.m); if (p.est) w.value(1); w.endArray();
                 }
                 w.endArray().endObject();
             }
@@ -175,7 +175,7 @@ final class Backup {
                     j.beginArray();
                     p.seg = j.nextInt(); p.lat = j.nextDouble(); p.lon = j.nextDouble();
                     if (j.peek() == JsonToken.NULL) { j.nextNull(); p.alt = Double.NaN; } else p.alt = j.nextDouble();
-                    p.wall = j.nextLong(); p.d = j.nextDouble(); p.m = j.nextLong();
+                    p.wall = j.nextLong(); p.d = j.nextDouble(); p.m = j.nextLong(); p.est = j.hasNext() && j.nextInt() == 1;
                     j.endArray();
                     if (Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180) throw new IOException("koordinat rusak");
                     l.add(p);
