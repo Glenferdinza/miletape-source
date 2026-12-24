@@ -2,7 +2,7 @@
 
 Aplikasi Android pencatat lari (dulu bernama Jejak): jarak, pace, garis rute di peta, pemandu suara, dan musik. Semua data lari tersimpan di HP, tanpa akun dan tanpa server.
 
-Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/JejakApp/releases). Butuh Android 13 atau lebih baru dan HP dengan GPS.
+Unduh APK terbaru di halaman [Releases](https://github.com/Glenferdinza/MileTapeApp/releases). Butuh Android 13 atau lebih baru dan HP dengan GPS.
 
 ## Fitur
 
@@ -110,7 +110,7 @@ python tools/sim_lari.py
 
 ## Rilis
 
-APK dan situs unduhan ada di repo [JejakApp](https://github.com/Glenferdinza/JejakApp). Nama repo itu dipertahankan karena versi 1.9.3 hanya menerima pembaruan dari sana. Kode untuk tiap rilis ditandai dengan tag yang sama di repo ini, misalnya `v1.9.5`.
+APK dan situs unduhan ada di repo [MileTapeApp](https://github.com/Glenferdinza/MileTapeApp). Repo itu dulu bernama `JejakApp`. Kode untuk tiap rilis ditandai dengan tag yang sama di repo ini, misalnya `v1.9.5`.
 
 ## Kredit
 
