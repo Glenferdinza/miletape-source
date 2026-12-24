@@ -16,7 +16,7 @@ final class Tour extends FrameLayout {
             {"Mulai", "Mulai lari", "Tunggu sampai tertulis GPS siap di kiri atas, lalu ketuk Mulai. Jarak dan rutemu langsung dicatat."},
             {"Musik", "Lari sambil dengar musik", "Putar lagu online atau yang ada di HP, lengkap dengan liriknya."},
             {"Riwayat", "Lihat lagi larimu", "Buka salah satu lari untuk melihat grafiknya, memutar ulang rutenya, atau membagikannya."},
-            {"Setelan", "Amankan riwayatmu", "Masuk dengan Google supaya riwayat tidak hilang saat ganti HP. Panduan ini juga bisa dibuka lagi dari sini."}};
+            {"Setelan", "Amankan riwayatmu", "Masuk dengan Google supaya riwayat tidak hilang saat ganti HP. Daftar semua fitur juga ada di sini."}};
 
     private final MainActivity a;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -37,10 +37,10 @@ final class Tour extends FrameLayout {
         if (s < 0 || s >= STEPS.length) { a.tourEnd(); return; }
         step = s; Ui.pref(a).edit().putInt("tour", s).apply();
         if (card != null) removeView(card);
-        boolean dark = Color.luminance(Ui.bg) < 0.5f, last = s == STEPS.length - 1;
+        boolean dark = Color.luminance(Ui.bg) < 0.5f, last = s == STEPS.length - 1, in = Drive.account(a) != null;
         card = Ui.col(a); card.setBackground(Ui.round(dark ? Ui.over() : Ui.bg, 22)); card.setPadding(Ui.dp(20), Ui.dp(18), Ui.dp(12), Ui.dp(12)); card.setClickable(true);
-        TextView t = Ui.tv(a, STEPS[s][1], 20, Ui.semi, Ui.fg); t.setAccessibilityHeading(true); card.addView(t, Ui.lp(-1, -2, 0, 0, 8, 0));
-        card.addView(Ui.tv(a, STEPS[s][2], 16, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 6, 8, 0));
+        TextView t = Ui.tv(a, last && in ? "Atur sesukamu" : STEPS[s][1], 20, Ui.semi, Ui.fg); t.setAccessibilityHeading(true); card.addView(t, Ui.lp(-1, -2, 0, 0, 8, 0));
+        card.addView(Ui.tv(a, last && in ? "Suara, musik, peta, dan daftar semua fitur ada di sini. Riwayatmu sudah dicadangkan ke Drive." : STEPS[s][2], 16, Ui.reg, Ui.dim()), Ui.lp(-1, -2, 0, 6, 8, 0));
         LinearLayout r = Ui.row(a);
         r.addView(Ui.tv(a, (s + 1) + " dari " + STEPS.length, 15, Ui.reg, Ui.dim()), new LinearLayout.LayoutParams(0, -2, 1));
         if (!last) {

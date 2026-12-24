@@ -10,5 +10,8 @@
         <ImageView android:id="@+id/m_play" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="center" android:src="@drawable/ic_play"/>
         <ImageView android:id="@+id/m_next" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="center" android:src="@drawable/ic_next" android:contentDescription="Lagu berikutnya"/>
     </LinearLayout>
-    <TextView android:id="@+id/m_words" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginBottom="6dp" android:gravity="center_vertical" android:text="Baris yang sedang dinyanyikan" android:textSize="16sp" android:textColor="@color/paper" android:fontFamily="@font/plex_semibold" android:lineSpacingMultiplier="1.12" android:ellipsize="end"/>
+    <LinearLayout android:id="@+id/m_words" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginRight="4dp" android:layout_marginBottom="6dp" android:orientation="vertical" android:gravity="center_vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="Baris yang dinyanyikan" android:textSize="20sp" android:textColor="@color/paper" android:fontFamily="@font/plex_semibold" android:lineSpacingMultiplier="1.12"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="Baris berikutnya masih pudar" android:textSize="19sp" android:textColor="#4DF4F6F3" android:fontFamily="@font/plex_semibold" android:lineSpacingMultiplier="1.12"/>
+    </LinearLayout>
 </LinearLayout>

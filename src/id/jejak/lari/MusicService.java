@@ -251,6 +251,19 @@ public final class MusicService extends Service {
     private Lyrics.Result words; private boolean wordsDone; private int wordAt = -1;
     private boolean volOpen; private final Runnable volShut = () -> { volOpen = false; changed(); };
     private final Runnable sing = this::sung;
+    /** Sapuan warna lirik di widget, hanya selama layar menyala dan aplikasinya tidak sedang dibuka. */
+    private final Runnable wipe = this::wipe;
+    void wipe() {
+        h.removeCallbacks(wipe);
+        if (live != this || !want || !ready || wordAt < 0 || Update.front || !getSystemService(PowerManager.class).isInteractive()) return;
+        if (MusicWidget.sweep(this)) h.postDelayed(wipe, 250);
+    }
+    /** Bagian baris i yang sudah dinyanyikan, 0 sampai 1. Rumusnya sama dengan lirik di pemutar. */
+    float sung(int i) {
+        List<Lyrics.Line> l = words == null ? null : words.lines; if (l == null || i < 0 || i >= l.size()) return 1;
+        long f = l.get(i).timeMs, d = Fmt.sing(i + 1 < l.size() ? l.get(i + 1).timeMs - f : 0, l.get(i).text.length());
+        return Math.max(0, Math.min(1, (positionMs() + 115 - f) / (float) Math.max(1, d)));
+    }
     private boolean noteLyric() { return Ui.pref(this).getBoolean("noteLyric", false); }
     Lyrics.Result lines() { return words; }
     int lineAt() { return wordAt; }
@@ -273,6 +286,7 @@ public final class MusicService extends Service {
         if (live != this || words == null || !words.synced) return;
         long p = positionMs() + 115; int i = Lyrics.activeIndex(words.lines, p);
         if (i != wordAt) { wordAt = i; if (noteLyric()) { meta(); getSystemService(NotificationManager.class).notify(2, note()); } MusicWidget.paint(this); }
+        wipe();
         if (want && ready && i + 1 < words.lines.size()) h.postDelayed(sing, Math.max(60, (long) ((words.lines.get(i + 1).timeMs - p) / Ui.pref(this).getFloat("ytSpeed", 1)) + 10));
     }
     /** Mode lirik: baris yang dinyanyikan jadi judul, baris berikutnya di bawahnya dengan warna redup bawaan Android. */

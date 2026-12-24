@@ -46,19 +46,24 @@ final class SungText extends TextView {
         Paint p = getPaint(); c.save(); c.translate(getCompoundPaddingLeft(), getExtendedPaddingTop());
         if (!active) { p.setColor(sung ? on : dim); l.draw(c); c.restore(); return; }
         float k = !android.animation.ValueAnimator.areAnimatorsEnabled() ? 1 : Math.max(0, Math.min(1, (pos + (running ? (SystemClock.uptimeMillis() - at) * speed : 0) - from) / dur));
-        float edge = getTextSize() * 0.7f, head = k * l.getText().length();
+        sweep(c, l, k, on, dim, -getPaddingLeft(), getWidth());
+        c.restore();
+        if (running && k < 1) postInvalidateOnAnimation();
+    }
+
+    /** Warna penuh sampai bagian k dari teks, dengan tepi halus. Dipakai juga oleh widget musik. */
+    static void sweep(Canvas c, Layout l, float k, int on, int dim, float x0, float x9) {
+        Paint p = l.getPaint(); float edge = p.getTextSize() * 0.7f, head = k * l.getText().length();
         for (int i = 0; i < l.getLineCount(); i++) {
             int a = l.getLineStart(i), b = l.getLineEnd(i);
-            c.save(); c.clipRect(-getPaddingLeft(), l.getLineTop(i), getWidth(), l.getLineBottom(i));
+            c.save(); c.clipRect(x0, l.getLineTop(i), x9, l.getLineBottom(i));
             if (k >= 1 || head >= b) p.setColor(on);
             else if (head <= a) p.setColor(dim);
             else {
-                int n = (int) head; float x0 = l.getPrimaryHorizontal(n), x1 = n + 1 >= b ? l.getLineRight(i) : l.getPrimaryHorizontal(n + 1), x = x0 + (x1 - x0) * (head - n);
+                int n = (int) head; float u = l.getPrimaryHorizontal(n), v = n + 1 >= b ? l.getLineRight(i) : l.getPrimaryHorizontal(n + 1), x = u + (v - u) * (head - n);
                 p.setColor(on); p.setShader(new LinearGradient(x - edge / 2, 0, x + edge / 2, 0, on, dim, Shader.TileMode.CLAMP));
             }
             l.draw(c); p.setShader(null); c.restore();
         }
-        c.restore();
-        if (running && k < 1) postInvalidateOnAnimation();
     }
 }

@@ -221,6 +221,10 @@ final class YtUi {
         android.graphics.drawable.Drawable d = a.getDrawable(R.drawable.ic_search).mutate(); d.setTint(Ui.dim()); q.setCompoundDrawablesRelativeWithIntrinsicBounds(d, null, null, null);
         q.setOnClickListener(v -> search("")); Ui.role(q, "android.widget.Button");
         head.addView(q, Ui.lp(-1, Ui.dp(50), 0, 12, 0, 0));
+        if (Db.get(a).ytRecent().size() >= 3 && !MusicWidget.on(a)) {
+            View w = a.tip("widget", "Lirik di layar utama HP", "Pasang widget musik untuk melihat lirik berjalan dan mengganti lagu tanpa membuka aplikasi.", "Pasang widget", a::pinMusic);
+            if (w != null) head.addView(w, Ui.lp(-1, -2, 0, 14, 0, 4));
+        }
         Rows r = new Rows(); r.l.add(head);
         if (home != null && System.currentTimeMillis() - homeAt > 3 * 3600000L) loadHome();
         if (home == null) { if (homeBad) r.l.add(note(OFF, "Coba lagi", this::loadHome)); else { r.l.add(skeleton()); if (!homeBusy) loadHome(); } }
@@ -708,6 +712,7 @@ final class YtUi {
                 v.add(t); l.addView(t);
             }
             body.addView(sc, new FrameLayout.LayoutParams(-1, -1));
+            if (r.synced && !a.pref.getBoolean("tip_baris", false)) { a.tipDone("baris"); a.toast("Ketuk satu baris untuk lompat ke bagian itu", null, null); }
             int[] at = {-1};
             if (r.synced) out[0] = () -> {
                 MusicService m = MusicService.live; if (m == null || m.song().id != s.id) return;
